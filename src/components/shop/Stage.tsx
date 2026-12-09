@@ -70,7 +70,7 @@ export default function Stage({ product, category, siblings, index, tableNumber,
 
   return (
     <section
-      className="@container relative h-dvh w-full overflow-hidden transition-colors duration-[900ms]"
+      className="@container relative flex h-dvh w-full flex-col overflow-hidden transition-colors duration-[900ms]"
       style={{ background: `radial-gradient(120% 90% at 50% 35%, ${t.bg} 0%, ${t.bg} 45%, color-mix(in srgb, ${t.bg} 82%, ${t.accent}) 100%)`, color: t.fg }}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") onSelect(next);
@@ -110,8 +110,8 @@ export default function Stage({ product, category, siblings, index, tableNumber,
       <AnimatePresence mode="popLayout">
         <motion.div
           key={product.id + "-word"}
-          className="font-display pointer-events-none absolute inset-x-0 top-[34%] z-0 -translate-y-1/2 select-none whitespace-nowrap text-center font-black leading-none sm:top-[44%]"
-          style={{ fontSize: "clamp(110px, 24vw, 420px)", color: t.fg, opacity: 0.08 }}
+          className="font-display pointer-events-none absolute inset-x-0 top-[40%] z-0 -translate-y-1/2 select-none whitespace-nowrap text-center font-black leading-none sm:top-[42%]"
+          style={{ fontSize: "clamp(110px, min(24vw, 46vh), 420px)", color: t.fg, opacity: 0.08 }}
           initial={{ x: "18%", opacity: 0 }}
           animate={{ x: "0%", opacity: 0.08 }}
           exit={{ x: "-18%", opacity: 0 }}
@@ -122,22 +122,22 @@ export default function Stage({ product, category, siblings, index, tableNumber,
       </AnimatePresence>
 
       {/* ── kiri: judul & info ── */}
-      <div className="absolute left-4 right-4 top-[72px] z-20 sm:left-8 sm:right-auto sm:top-24 sm:max-w-[400px]">
+      <div className="absolute left-4 right-4 top-[72px] z-20 sm:left-8 sm:right-auto sm:top-[clamp(72px,13dvh,104px)] sm:max-w-[min(400px,38cqw)]">
         <AnimatePresence mode="wait">
           <motion.div key={product.id} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.35 }}>
             <motion.div className="label mb-2 flex items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 0.75 }} transition={{ delay: 0.3 }}>
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: t.accent }} />
-              N°{String(index + 1).padStart(2, "0")} <span className="opacity-50">/ {String(siblings.length).padStart(2, "0")}</span> — {category?.name}
+              N°{String(index + 1).padStart(2, "0")} <span className="opacity-50">dari {String(siblings.length).padStart(2, "0")}</span> <span className="opacity-50">·</span> {category?.name}
             </motion.div>
-            <h1 className="font-display text-[44px] font-black leading-[0.92] tracking-tight sm:text-6xl @5xl:text-7xl">
+            <h1 className="font-display font-black leading-[0.92] tracking-tight" style={{ fontSize: "clamp(38px, min(5.6vw, 9.5vh), 88px)" }}>
               <SplitText text={product.name} delay={0.25} />
             </h1>
-            <div className="font-display mt-1 text-2xl italic opacity-90 sm:text-3xl @5xl:text-4xl">
+            <div className="font-display mt-1 italic opacity-90" style={{ fontSize: "clamp(20px, min(2.8vw, 5vh), 40px)" }}>
               <SplitText text={product.subtitle} delay={0.45} />
             </div>
 
             <motion.div
-              className="mt-3 flex flex-wrap gap-1.5 md:hidden"
+              className="mt-3 flex flex-wrap gap-1.5 md:hidden md:[@media(max-height:620px)]:flex"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.6 }}
@@ -147,7 +147,7 @@ export default function Stage({ product, category, siblings, index, tableNumber,
               ))}
             </motion.div>
             <motion.dl
-              className="mt-5 hidden overflow-hidden rounded-2xl border border-white/50 bg-white/35 text-xs shadow-[0_8px_30px_rgba(0,0,0,.06)] backdrop-blur-md sm:block"
+              className="mt-[clamp(12px,2.5dvh,20px)] hidden overflow-hidden rounded-2xl border border-white/50 bg-white/35 text-xs shadow-[0_8px_30px_rgba(0,0,0,.06)] backdrop-blur-md sm:block [@media(max-height:620px)]:!hidden"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.6, duration: 0.8, ease: EASE }}
@@ -158,7 +158,7 @@ export default function Stage({ product, category, siblings, index, tableNumber,
                 [isFood ? "Gula" : "Ukuran", isFood ? d.sugar : d.size],
                 ["Mood", d.mood],
               ].map(([k, v], i) => (
-                <div key={k} className={`grid grid-cols-[96px_1fr] gap-3 px-4 py-2.5 ${i ? "border-t border-current/10" : ""}`}>
+                <div key={k} className={`grid grid-cols-[96px_1fr] gap-3 px-4 py-[clamp(6px,1.3dvh,10px)] ${i ? "border-t border-current/10" : ""}`}>
                   <dt className="label self-center opacity-60">{k}</dt>
                   <dd className="font-medium">{v}</dd>
                 </div>
@@ -169,18 +169,18 @@ export default function Stage({ product, category, siblings, index, tableNumber,
       </div>
 
       {/* ── kanan: kalori & gauge ── */}
-      <div className="absolute right-8 top-24 z-20 hidden flex-col items-end md:flex">
+      <div className="absolute right-8 top-[clamp(72px,13dvh,104px)] z-20 hidden flex-col items-end md:flex">
         <AnimatePresence mode="wait">
           <motion.div key={product.id} className="flex flex-col items-end" exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
             <span className="label opacity-60">per {isFood ? "porsi" : "cup"}</span>
             <motion.div className="font-display flex items-baseline gap-1 leading-none" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4, duration: 0.9, ease: EASE }}>
-              <span className="text-6xl font-black @5xl:text-7xl">{d.kcal}</span>
-              <span className="text-2xl italic">kcal</span>
+              <span className="font-black" style={{ fontSize: "clamp(40px, min(5vw, 9vh), 80px)" }}>{d.kcal}</span>
+              <span className="italic" style={{ fontSize: "clamp(18px, min(1.8vw, 3.4vh), 26px)" }}>kcal</span>
             </motion.div>
-            <div className="mt-8">
+            <div className="mt-[clamp(10px,3.5dvh,32px)] [@media(max-height:480px)]:hidden">
               <Gauge value={d.caffeine} color={t.accent} label={isFood ? "Energi" : "Kafein"} />
             </div>
-            <span className="label mt-2 opacity-50">{isFood ? `${d.caffeine}% intensitas` : `${d.caffeine}% kekuatan kopi`}</span>
+            <span className="label mt-2 opacity-50 [@media(max-height:480px)]:hidden">{isFood ? `${d.caffeine}% intensitas` : `${d.caffeine}% kekuatan kopi`}</span>
           </motion.div>
         </AnimatePresence>
       </div>
@@ -191,11 +191,11 @@ export default function Stage({ product, category, siblings, index, tableNumber,
       </div>
 
       {/* ── produk ── */}
-      <div className="absolute inset-x-0 bottom-[25%] top-[30%] z-10 flex items-end justify-center sm:bottom-[22%] sm:top-[16%] @5xl:bottom-[19%]">
+      <div className="relative z-10 -mb-6 flex min-h-0 flex-1 items-end justify-center pt-[clamp(220px,34dvh,300px)] sm:pt-[clamp(64px,12dvh,110px)] sm:portrait:pt-[clamp(300px,42dvh,440px)]">
         <AnimatePresence mode="popLayout">
           <motion.div
             key={product.id}
-            className={`relative ${isFood ? "aspect-square w-[min(86vw,46vh)] self-center sm:w-[min(64vw,52vh,540px)]" : "h-full aspect-[300/540]"}`}
+            className={`relative ${isFood ? "aspect-square max-h-full w-[min(86vw,44dvh)] self-center sm:w-[min(50cqw,56dvh,540px)]" : "h-full max-h-[720px] aspect-[300/540]"}`}
             initial={{ y: "-70%", opacity: 0, rotate: -14, scale: 0.85 }}
             animate={{ y: "0%", opacity: 1, rotate: 0, scale: 1 }}
             exit={{ y: "35%", opacity: 0, rotate: 10, scale: 0.9, transition: { duration: 0.45, ease: "easeIn" } }}
@@ -216,7 +216,7 @@ export default function Stage({ product, category, siblings, index, tableNumber,
       </div>
 
       {/* ── lantai cairan ── */}
-      <div className="absolute inset-x-0 bottom-0 z-[12] h-[27%] sm:h-[24%] @5xl:h-[21%]">
+      <div className="relative z-[12] shrink-0">
         <div className="absolute -top-8 left-0 h-12 w-full overflow-hidden">
           <div className="wave-x-slow h-full">
             <Wave color={t.liquid} opacity={0.45} />
@@ -238,23 +238,23 @@ export default function Stage({ product, category, siblings, index, tableNumber,
         ))}
 
         {/* bawah: deskripsi / selector / harga */}
-        <div className="relative z-10 flex h-full flex-col justify-end gap-3 px-4 pb-4 sm:px-8 sm:pb-6 @5xl:grid @5xl:grid-cols-[1fr_auto_1fr] @5xl:items-end @5xl:gap-6" style={{ color: floorText }}>
+        <div className="relative z-10 flex min-h-[clamp(130px,19dvh,190px)] flex-col justify-end gap-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-8 sm:px-8 sm:pb-5 [@media(max-height:520px)]:min-h-0 [@media(max-height:520px)]:flex-row [@media(max-height:520px)]:items-center [@media(max-height:520px)]:justify-between [@media(max-height:520px)]:pb-3 [@media(max-height:520px)]:pt-5 @5xl:grid @5xl:grid-cols-[1fr_auto_1fr] @5xl:items-end @5xl:gap-6" style={{ color: floorText }}>
           <AnimatePresence mode="wait">
             <motion.p
               key={product.id}
-              className="hidden max-w-xs text-sm leading-relaxed @5xl:block"
+              className="hidden max-w-xs text-sm leading-relaxed @5xl:col-start-1 @5xl:block [@media(max-height:760px)]:!hidden"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 0.92, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ delay: 0.5, duration: 0.6 }}
             >
-              {product.description}
+              <span className="line-clamp-3">{product.description}</span>
               <span className="label mt-3 block opacity-70">● Scan · pilih · nikmati</span>
             </motion.p>
           </AnimatePresence>
 
           {/* selector */}
-          <div className="flex items-center justify-center gap-1 sm:gap-2">
+          <div className="flex items-center justify-center gap-1 sm:gap-2 @5xl:col-start-2">
             <button onClick={() => onSelect(prev)} className="hidden h-8 w-8 shrink-0 place-items-center rounded-full border border-current/30 sm:grid" aria-label="Sebelumnya">
               <ChevronLeft size={16} />
             </button>
@@ -281,7 +281,7 @@ export default function Stage({ product, category, siblings, index, tableNumber,
           </div>
 
           {/* harga + tambah */}
-          <div className="flex items-center justify-between gap-3 @5xl:justify-end">
+          <div className="flex items-center justify-between gap-3 @5xl:col-start-3 @5xl:justify-end">
             <div className="text-left @5xl:text-right">
               <div className="label opacity-70">{d.size}</div>
               <div className="font-display text-2xl font-black leading-none sm:text-3xl">{rupiah(product.price)}</div>

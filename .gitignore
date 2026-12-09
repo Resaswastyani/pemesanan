@@ -44,3 +44,6 @@ next-env.d.ts
 
 # lokal
 /.claude/
+
+# akun staff & dokumen rahasia (jangan di-push)
+/private/

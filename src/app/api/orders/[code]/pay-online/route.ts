@@ -16,7 +16,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ code: 
     await markPaid(code);
     const fresh = (await getOrder(code))!;
     const email = await sendReceiptEmail(fresh);
-    return Response.json({ order: { ...fresh, email_status: email } });
+    return Response.json({ order: { ...fresh, email_status: email.status } });
   }
   return Response.json({ order });
 }

@@ -16,11 +16,14 @@ export default function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-    const j = await r.json();
-    if (!r.ok) {
+    let j: { ok?: boolean; role?: string; error?: string } = {};
+    try {
+      const r = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+      j = await r.json().catch(() => ({ error: `Server error (${r.status}). Coba lagi sebentar.` }));
+      if (!r.ok) throw new Error(j.error || "Gagal masuk");
+    } catch (err) {
       setBusy(false);
-      return setError(j.error);
+      return setError(err instanceof Error && err.message !== "Failed to fetch" ? err.message : "Tidak bisa terhubung ke server. Periksa koneksi internet.");
     }
     const next = new URLSearchParams(window.location.search).get("next");
     window.location.href = next?.startsWith("/admin") ? next : j.role === "kasir" ? "/admin/kasir" : "/admin";

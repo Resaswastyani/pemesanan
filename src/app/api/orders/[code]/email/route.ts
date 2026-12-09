@@ -8,8 +8,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ code: 
     const { code } = await params;
     const order = await getOrder(code);
     if (!order) return Response.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
-    const status = await sendReceiptEmail(order);
-    return Response.json({ status });
+    return Response.json(await sendReceiptEmail(order));
   } catch (e) {
     return apiError(e);
   }

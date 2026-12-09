@@ -7,7 +7,7 @@ const sans = Inter({ variable: "--font-sans", subsets: ["latin"] });
 const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"], weight: ["400", "500", "700"] });
 
 export const metadata: Metadata = {
-  title: { default: "AzyCoffee — Slow coffee for fast days", template: "%s · AzyCoffee" },
+  title: { default: "AzyCoffee · Slow coffee for fast days", template: "%s · AzyCoffee" },
   description: "Pesan kopi & makanan AzyCoffee langsung dari meja. Scan, pilih, bayar.",
 };
 

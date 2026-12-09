@@ -7,7 +7,7 @@ export async function PUT(req: Request) {
     const { store, pricing } = await req.json();
     if (pricing) {
       const tax = Number(pricing.tax_rate), svc = Number(pricing.service_rate);
-      if (!(tax >= 0 && tax <= 30 && svc >= 0 && svc <= 30)) throw new HttpError(400, "Persentase pajak/service 0–30%");
+      if (!(tax >= 0 && tax <= 30 && svc >= 0 && svc <= 30)) throw new HttpError(400, "Persentase pajak/service 0 sampai 30%");
       await q("INSERT INTO settings (key,value) VALUES ('pricing',$1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [
         JSON.stringify({ tax_rate: tax, service_rate: svc }),
       ]);

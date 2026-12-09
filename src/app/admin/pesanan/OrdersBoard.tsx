@@ -87,8 +87,8 @@ export default function OrdersBoard({ initial, initialTab, smtpReady }: { initia
 
   async function sendEmail(o: Order) {
     try {
-      const { status } = await api<{ status: string }>(`/api/orders/${o.code}/email`, "POST");
-      flash(status === "sent" ? "Struk terkirim ke email" : status === "not_configured" ? "SMTP belum dikonfigurasi di .env" : status === "no_email" ? "Pesanan tanpa email" : "Gagal mengirim email");
+      const { status, error } = await api<{ status: string; error?: string }>(`/api/orders/${o.code}/email`, "POST");
+      flash(status === "sent" ? `Struk terkirim ke ${o.customer_email}` : status === "not_configured" ? "SMTP belum dikonfigurasi di .env.local" : status === "no_email" ? "Pesanan tanpa email" : `Gagal mengirim: ${error ?? "cek log server"}`);
     } catch (e) {
       flash((e as Error).message);
     }
@@ -208,7 +208,7 @@ export default function OrdersBoard({ initial, initialTab, smtpReady }: { initia
             <div className="rounded-2xl bg-cream p-4">
               <div className="flex justify-between text-sm"><span className="text-muted">{paying.code}</span><span>{paying.customer_name}</span></div>
               <div className="font-display mt-2 text-4xl font-black">{rupiah(paying.total)}</div>
-              <div className="text-sm text-muted">{paying.payment_method === "cash" ? "Pembayaran tunai di kasir" : "Pesanan online — konfirmasi manual (mis. QRIS di kasir)"}</div>
+              <div className="text-sm text-muted">{paying.payment_method === "cash" ? "Pembayaran tunai di kasir" : "Pesanan online, konfirmasi manual (mis. QRIS di kasir)"}</div>
             </div>
             {paying.payment_method === "cash" && (
               <div className="mt-4">

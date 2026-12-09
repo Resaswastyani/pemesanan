@@ -48,7 +48,7 @@ export default function CartDrawer({ open, onClose, cart, products, pricing, tab
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (method === "online" && !email.trim()) return setError("Email wajib untuk pembayaran online — struk akan dikirim ke sana.");
+    if (method === "online" && !email.trim()) return setError("Email wajib untuk pembayaran online, struk akan dikirim ke sana.");
     if (orderType === "dine_in" && !tableNumber && !manualTable) return setError("Pilih nomor meja kamu.");
     setBusy(true);
     const err = await onSubmit({
@@ -194,7 +194,7 @@ export default function CartDrawer({ open, onClose, cart, products, pricing, tab
                   <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama untuk dipanggil" className="mt-1 w-full rounded-xl border border-line bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-caramel/40" />
                 </label>
                 <label className="block">
-                  <span className="label text-muted">Email {method === "online" ? "(wajib — untuk struk)" : "(opsional)"}</span>
+                  <span className="label text-muted">Email {method === "online" ? "(wajib, untuk struk)" : "(opsional)"}</span>
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="kamu@email.com" className="mt-1 w-full rounded-xl border border-line bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-caramel/40" />
                 </label>
 

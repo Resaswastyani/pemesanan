@@ -34,7 +34,7 @@ export default function Sidebar({ categories, products, activeId, tableNumber, o
         <ScanLine size={18} className="shrink-0 opacity-80" />
         <div className="leading-tight">
           <div className="label opacity-60">{tableNumber ? "Kamu duduk di" : "Mode pesan"}</div>
-          <div className="text-sm font-semibold">{tableNumber ? `Meja ${String(tableNumber).padStart(2, "0")}` : "Take away / ambil di kasir"}</div>
+          <div className="text-sm font-semibold">{tableNumber ? `Meja ${String(tableNumber).padStart(2, "0")}` : "Take away, ambil di kasir"}</div>
         </div>
       </div>
 

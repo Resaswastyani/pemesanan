@@ -138,7 +138,7 @@ export default function OrderTracker({ initial, store, backHref, demoPayment, sm
                         {paying ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Saya sudah bayar (simulasi)
                       </button>
                     )}
-                    {demoPayment && <p className="label mt-2 text-muted/80">Mode demo — sambungkan Midtrans/Xendit untuk pembayaran asli</p>}
+                    {demoPayment && <p className="label mt-2 text-muted/80">Mode demo. Sambungkan Midtrans/Xendit untuk pembayaran asli</p>}
                   </div>
                 </div>
               </motion.div>
@@ -166,7 +166,7 @@ export default function OrderTracker({ initial, store, backHref, demoPayment, sm
                     {emailStatus === "sent"
                       ? `Cek kotak masuk ${order.customer_email}. Struk juga bisa dilihat di halaman ini.`
                       : !smtpReady
-                        ? "Email belum dikonfigurasi oleh toko — simpan struk di halaman ini atau minta kasir mengirim ulang."
+                        ? "Email belum dikonfigurasi oleh toko. Simpan struk di halaman ini atau minta kasir mengirim ulang."
                         : "Struk belum terkirim. Kasir dapat mengirim ulang dari dashboard."}
                   </p>
                 </div>

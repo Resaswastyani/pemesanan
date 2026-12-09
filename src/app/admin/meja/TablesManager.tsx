@@ -52,7 +52,7 @@ export default function TablesManager({ initial, baseUrl }: { initial: DiningTab
   return (
     <div>
       <div className="no-print">
-        <PageHeader title="Meja & QR" subtitle="Tempel QR di meja — pelanggan scan untuk pesan">
+        <PageHeader title="Meja & QR" subtitle="Tempel QR di meja, pelanggan scan untuk pesan">
           <Btn variant="light" onClick={() => window.print()}>
             <Printer size={15} /> Cetak semua QR
           </Btn>
@@ -62,7 +62,7 @@ export default function TablesManager({ initial, baseUrl }: { initial: DiningTab
         </PageHeader>
         {baseUrl.includes("localhost") && (
           <div className="mb-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            QR saat ini mengarah ke <b>{baseUrl}</b> — hanya bisa dibuka dari komputer ini. Isi <code>APP_URL</code> di <code>.env.local</code> dengan domain/IP publik agar bisa di-scan dari HP.
+            QR saat ini mengarah ke <b>{baseUrl}</b>, jadi hanya bisa dibuka dari komputer ini. Isi <code>APP_URL</code> di <code>.env.local</code> dengan domain/IP publik agar bisa di-scan dari HP.
           </div>
         )}
       </div>

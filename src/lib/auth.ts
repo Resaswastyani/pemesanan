@@ -10,7 +10,7 @@ export const SESSION_COOKIE = "azy_session";
 export type Session = { id: number; name: string; email: string; role: Role };
 
 const secret = () => {
-  if (!process.env.AUTH_SECRET && process.env.NODE_ENV === "production") throw new Error("AUTH_SECRET wajib diatur di production");
+  if (!process.env.AUTH_SECRET && process.env.NODE_ENV === "production") throw new Error("Server belum dikonfigurasi: AUTH_SECRET belum diatur di environment variables.");
   return new TextEncoder().encode(process.env.AUTH_SECRET || "dev-secret-change-me");
 };
 

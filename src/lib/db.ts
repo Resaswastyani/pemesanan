@@ -7,11 +7,11 @@ declare global {
 
 function makePool() {
   const raw = process.env.DATABASE_URL;
-  if (!raw) throw new Error("DATABASE_URL belum diatur di .env.local");
+  if (!raw) throw new Error("DATABASE_URL belum diatur (.env.local / environment variables).");
   const url = new URL(raw);
   url.searchParams.delete("sslmode");
   url.searchParams.delete("channel_binding");
-  return new Pool({ connectionString: url.toString(), ssl: true, max: 8, idleTimeoutMillis: 300_000, keepAlive: true });
+  return new Pool({ connectionString: url.toString(), ssl: true, max: 8, idleTimeoutMillis: 300_000, connectionTimeoutMillis: 15_000, keepAlive: true });
 }
 
 export const pool = globalThis.__azyPool ?? makePool();

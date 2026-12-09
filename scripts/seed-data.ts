@@ -1,11 +1,6 @@
 /* Data awal AzyCoffee. Ubah sesuka hati lalu jalankan `npm run db:setup`. */
 
-export const SEED_USERS = [
-  { name: "Super Admin", email: "superadmin@azycoffee.id", password: "azy12345", role: "superadmin" },
-  { name: "Owner Azy", email: "owner@azycoffee.id", password: "azy12345", role: "owner" },
-  { name: "Manager Azy", email: "manager@azycoffee.id", password: "azy12345", role: "manager" },
-  { name: "Kasir Azy", email: "kasir@azycoffee.id", password: "azy12345", role: "kasir" },
-] as const;
+// Akun staff TIDAK disimpan di sini: lihat scripts/staff-accounts.ts (data di private/, tidak ikut git).
 
 export const CATEGORIES = [
   { name: "Signature Aren", slug: "signature-aren", tagline: "Kopi susu gula aren khas Azy" },

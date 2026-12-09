@@ -7,7 +7,9 @@ import { config } from "dotenv";
 import { Pool } from "pg";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "crypto";
-import { SEED_USERS, CATEGORIES, PRODUCTS } from "./seed-data";
+import { CATEGORIES, PRODUCTS } from "./seed-data";
+import { ACCOUNTS_DOC, loadOrCreateAccounts } from "./staff-accounts";
+import { loginUrls, writeStaffDoc } from "./staff-doc";
 
 config({ path: ".env.local" });
 
@@ -114,7 +116,9 @@ async function main() {
     await client.query(SCHEMA);
     console.log("✓ Skema siap");
 
-    for (const u of SEED_USERS) {
+    const { accounts, created } = loadOrCreateAccounts();
+    if (created) await writeStaffDoc(accounts, ACCOUNTS_DOC, loginUrls());
+    for (const u of accounts) {
       const hash = await bcrypt.hash(u.password, 10);
       await client.query(
         `INSERT INTO users (name,email,password_hash,role) VALUES ($1,$2,$3,$4) ON CONFLICT (email) DO NOTHING`,
@@ -182,7 +186,7 @@ async function main() {
       ]);
     }
     console.log("✓ Pengaturan toko");
-    console.log("\nSelesai. Akun login ada di scripts/seed-data.ts (SEED_USERS).");
+    console.log("\nSelesai. Akun login ada di private/akun-staff.json & private/Akun-Staff-AzyCoffee.docx (tidak ikut git).");
   } finally {
     client.release();
     await pool.end();

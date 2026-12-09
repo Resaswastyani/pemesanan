@@ -1,4 +1,4 @@
-# AzyCoffee — Sistem Pemesanan Resto & Coffee Shop
+# AzyCoffee · Sistem Pemesanan Resto & Coffee Shop
 
 Pemesanan menu makanan & kopi dengan tampilan sinematik (tema warna per produk, gelombang cairan sebagai transisi, partikel bahan, kata raksasa di latar), scan QR di meja, struk cetak (kasir) & struk email (online), plus dashboard untuk **Kasir, Manager, Owner, Super Admin**.
 
@@ -35,7 +35,14 @@ npm run db:setup             # buat tabel + data awal (aman diulang)
 npm run dev                  # http://localhost:3000
 ```
 
-Akun staff awal ada di `scripts/seed-data.ts` (`SEED_USERS`). **Segera ganti password** lewat menu Pengguna setelah login pertama.
+Akun staff **tidak disimpan di repo**. Saat `db:setup` pertama kali, 4 akun (super admin, owner, manager, kasir) dibuat dengan password acak dan disimpan di folder `private/` (di-gitignore):
+
+- `private/akun-staff.json`
+- `private/Akun-Staff-AzyCoffee.docx` (dokumen Word untuk dicetak/dibagikan ke staff)
+
+Untuk membuat password baru semua akun sekaligus: `npm run staff:passwords`. Untuk mengganti password satu orang, pakai menu **Pengguna**.
+
+`npm run mail:test` mengirim struk contoh untuk menguji pengaturan SMTP.
 
 `npm run db:reset` menghapus semua tabel lalu membuat ulang (data hilang).
 
@@ -45,9 +52,13 @@ Akun staff awal ada di `scripts/seed-data.ts` (`SEED_USERS`). **Segera ganti pas
 |---|---|
 | `DATABASE_URL` | Connection string PostgreSQL (Neon) |
 | `AUTH_SECRET` | String acak panjang untuk menandatangani sesi login |
-| `APP_URL` | URL publik aplikasi — dipakai di QR meja & link di email. Untuk tes dari HP di jaringan yang sama, isi dengan IP komputer, mis. `http://192.168.1.10:3000` |
+| `APP_URL` | URL publik aplikasi, dipakai di QR meja & link di email. Untuk tes dari HP di jaringan yang sama, isi dengan IP komputer, mis. `http://192.168.1.10:3000` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Untuk mengirim struk via email (Gmail + App Password, Resend, Mailtrap, dll.). Jika kosong, struk tetap tampil di halaman pesanan dan status email ditandai “belum dikonfigurasi”. |
 | `PAYMENT_MODE` | Kosong = **demo** (QRIS simulasi + tombol “saya sudah bayar”). Isi `live` setelah payment gateway (Midtrans/Xendit) disambungkan. |
+
+## Deploy ke Vercel
+
+Isi environment variables di **Vercel → Project → Settings → Environment Variables**: `DATABASE_URL`, `AUTH_SECRET` (wajib, tanpa ini login gagal), `APP_URL` (mis. `https://azycoffe.vercel.app`), dan variabel `SMTP_*` bila ingin struk email. Setelah mengubah env, lakukan **Redeploy**.
 
 ## Catatan
 
