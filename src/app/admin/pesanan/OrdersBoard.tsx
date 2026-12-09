@@ -30,12 +30,16 @@ export default function OrdersBoard({ initial, initialTab, smtpReady }: { initia
   const [msg, setMsg] = useState<string | null>(null);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const known = useRef(new Set(initial.map((o) => o.code)));
+  // nomor permintaan terakhir: jawaban dari permintaan lama (tab/pencarian sebelumnya) diabaikan
+  const latest = useRef(0);
 
   const load = useCallback(
     async (silent = false) => {
+      const id = ++latest.current;
       if (!silent) setLoading(true);
       try {
         const { orders: list } = await api<{ orders: Order[] }>(`/api/orders?status=${tab}${term ? `&q=${encodeURIComponent(term)}` : ""}`);
+        if (id !== latest.current) return;
         const added = list.filter((o) => !known.current.has(o.code)).map((o) => o.code);
         list.forEach((o) => known.current.add(o.code));
         if (added.length && silent) {
@@ -45,9 +49,9 @@ export default function OrdersBoard({ initial, initialTab, smtpReady }: { initia
         }
         setOrders(list);
       } catch (e) {
-        setMsg((e as Error).message);
+        if (id === latest.current) setMsg((e as Error).message);
       } finally {
-        setLoading(false);
+        if (id === latest.current) setLoading(false);
       }
     },
     [tab, term]
@@ -111,14 +115,16 @@ export default function OrdersBoard({ initial, initialTab, smtpReady }: { initia
 
       <div className="no-scroll mb-5 flex gap-2 overflow-x-auto">
         {TABS.map((t) => (
-          <button key={t.k} onClick={() => setTab(t.k)} className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${tab === t.k ? "text-cream" : "bg-white text-muted"}`}>
+          <button key={t.k} onClick={() => { if (t.k === tab) return; setOrders([]); setLoading(true); setTab(t.k); }} className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${tab === t.k ? "text-cream" : "bg-white text-muted"}`}>
             {tab === t.k && <motion.span layoutId="order-tab" className="absolute inset-0 rounded-full bg-espresso" />}
             <span className="relative">{t.t}</span>
           </button>
         ))}
       </div>
 
-      {!orders.length && <div className="rounded-2xl border border-dashed border-line py-16 text-center text-muted">Tidak ada pesanan di tab ini.</div>}
+      {!orders.length && (
+        <div className="rounded-2xl border border-dashed border-line py-16 text-center text-muted">{loading ? "Memuat pesanan…" : "Tidak ada pesanan di tab ini."}</div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         <AnimatePresence initial={false}>

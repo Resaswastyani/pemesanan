@@ -32,6 +32,9 @@ export default function ShopApp({ categories, products, pricing, storeName, tabl
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const loaded = useRef(false);
+  // keranjang tersimpan baru ditulis ulang setelah dibaca; kalau tidak, render pertama
+  // (keranjang masih kosong) menimpa isinya, terutama saat efek dijalankan dua kali di mode dev
+  const [restored, setRestored] = useState(false);
 
   // keranjang di localStorage
   useEffect(() => {
@@ -48,10 +51,11 @@ export default function ShopApp({ categories, products, pricing, storeName, tabl
       }
     } catch {}
     loaded.current = true;
+    setRestored(true);
   }, [products]);
   useEffect(() => {
-    if (loaded.current) localStorage.setItem(CART_KEY, JSON.stringify(cart));
-  }, [cart]);
+    if (restored && loaded.current) localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  }, [cart, restored]);
 
   const shown = products.find((p) => p.id === shownId) ?? products[0];
   const category = categories.find((c) => c.id === shown?.category_id);
