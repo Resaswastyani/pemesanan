@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { requirePage } from "@/lib/auth";
-import { summary, dailyRevenue, topProducts, byCashier } from "@/lib/reports";
+import { summary, dailyRevenue, topProducts, byCashier, transactions } from "@/lib/reports";
+import { getStore } from "@/lib/data";
+import ReportActions from "@/components/admin/ReportActions";
+import type { ReportData } from "@/lib/report-types";
 import { rupiah } from "@/lib/format";
 import { RevenueBars, HBars, MethodSplit } from "@/components/admin/Charts";
 import { PageHeader } from "@/components/admin/ui";
@@ -16,21 +19,53 @@ const RANGES = [
 ];
 
 export default async function LaporanPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
-  await requirePage("reports");
+  const session = await requirePage("reports");
   const sp = await searchParams;
   const days = RANGES.some((r) => r.d === Number(sp.d)) ? Number(sp.d) : 7;
   const chartDays = Math.max(days, 7);
-  const [s, daily, top, cashiers] = await Promise.all([summary(days), dailyRevenue(chartDays), topProducts(days, 8), byCashier(days)]);
+  const [s, daily, top, cashiers, trx, store, reportDaily] = await Promise.all([
+    summary(days),
+    dailyRevenue(chartDays),
+    topProducts(days, 50),
+    byCashier(days),
+    transactions(days),
+    getStore(),
+    days === chartDays ? null : dailyRevenue(days),
+  ]);
   const avg = s.paid_orders ? Math.round(s.revenue / s.paid_orders) : 0;
+
+  // periode dalam WIB
+  const end = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const startD = new Date(end + "T00:00:00Z");
+  startD.setUTCDate(startD.getUTCDate() - (days - 1));
+  const report: ReportData = {
+    store: { name: store.name, address: store.address, phone: store.phone },
+    period: {
+      days,
+      label: RANGES.find((r) => r.d === days)!.t,
+      start: startD.toISOString().slice(0, 10),
+      end,
+      printedAt: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+      printedBy: session.name,
+    },
+    summary: { revenue: s.revenue, paid_orders: s.paid_orders, avg, items: s.items, cash: s.cash, online: s.online, subtotal: s.subtotal, tax: s.tax, service: s.service, unpaid: s.unpaid },
+    daily: reportDaily ?? daily,
+    top,
+    cashiers,
+    transactions: trx,
+  };
   return (
     <div>
       <PageHeader title="Laporan" subtitle="Penjualan lunas, zona WIB">
+        <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-full bg-white p-1">
           {RANGES.map((r) => (
             <Link key={r.d} href={`?d=${r.d}`} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${r.d === days ? "bg-espresso text-cream" : "text-muted"}`}>
               {r.t}
             </Link>
           ))}
+        </div>
+        <ReportActions data={report} />
         </div>
       </PageHeader>
 
@@ -67,7 +102,7 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <h2 className="font-display mb-4 text-xl font-bold">Menu terlaris</h2>
-          <HBars data={top.map((t) => ({ label: t.name, value: t.qty, sub: rupiah(t.revenue) }))} unit="terjual" />
+          <HBars data={top.slice(0, 8).map((t) => ({ label: t.name, value: t.qty, sub: rupiah(t.revenue) }))} unit="terjual" />
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <h2 className="font-display mb-4 text-xl font-bold">Per kasir</h2>

@@ -38,7 +38,27 @@ export function Plate({ src, alt, className = "" }: { src: string; alt: string; 
   );
 }
 
+/** Foto minuman asli (PNG/WebP transparan) yang berdiri di atas lantai, dengan bayangan lembut. */
+export function DrinkPhoto({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+  return (
+    <div className={`relative ${className}`}>
+      <div className="absolute bottom-[0.5%] left-1/2 h-[4%] w-[64%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-md" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 h-full w-full select-none object-contain object-bottom"
+        style={{ filter: "drop-shadow(0 14px 18px rgba(0,0,0,.16))" }}
+      />
+    </div>
+  );
+}
+
 export default function ProductVisual({ product, className = "" }: { product: Pick<Product, "kind" | "image_url" | "name" | "visual" | "theme">; className?: string }) {
+  if (product.kind === "drink" && product.image_url) return <DrinkPhoto src={product.image_url} alt={product.name} className={className} />;
   if (product.kind === "food" || (product.image_url && !product.visual?.cup)) {
     return product.image_url ? (
       <Plate src={product.image_url} alt={product.name} className={className} />

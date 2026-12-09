@@ -5,6 +5,7 @@ import { Loader2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import Logo from "@/components/brand/Logo";
 import Cup from "@/components/brand/Cup";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -56,7 +57,7 @@ export default function LoginPage() {
           </label>
           <label className="mt-4 block">
             <span className="label text-muted">Password</span>
-            <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-caramel/40" />
+            <div className="mt-1"><PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-xl border border-line bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-caramel/40" /></div>
           </label>
           {error && <div className="mt-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</div>}
           <button disabled={busy} className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-espresso py-4 font-semibold text-cream transition hover:bg-roast disabled:opacity-60">

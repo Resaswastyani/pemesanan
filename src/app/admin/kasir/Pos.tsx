@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Minus, Plus, Search, Trash2, Banknote, QrCode, Loader2, CheckCircle2, Printer, ShoppingCart } from "lucide-react";
+import { Minus, Plus, Search, Trash2, Banknote, QrCode, Loader2, CheckCircle2, Printer, ShoppingCart, MessageSquarePlus } from "lucide-react";
 import ProductVisual from "@/components/brand/ProductVisual";
 import { Btn, Modal, api, inputCls } from "@/components/admin/ui";
 import { rupiah } from "@/lib/format";
@@ -13,6 +13,7 @@ export default function Pos({ categories, products, pricing, tables }: { categor
   const [cat, setCat] = useState<number | "all">("all");
   const [term, setTerm] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
+  const [noteOpen, setNoteOpen] = useState<Set<string | number>>(new Set());
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [tableId, setTableId] = useState<string>("");
@@ -76,19 +77,20 @@ export default function Pos({ categories, products, pricing, tables }: { categor
 
   const cartPanel = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-line px-5 py-4">
-        <h2 className="font-display text-xl font-black">Pesanan baru</h2>
+      <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
+        <h2 className="font-display text-xl font-black">Pesanan baru{lines.length > 0 && <span className="ml-2 align-middle font-sans text-xs font-semibold text-muted">{lines.reduce((s, l) => s + l.qty, 0)} item</span>}</h2>
         {lines.length > 0 && (
           <button onClick={() => setLines([])} className="label text-muted hover:text-red-600">
             Kosongkan
           </button>
         )}
       </div>
-      <div className="thin-scroll flex-1 space-y-2 overflow-y-auto px-5 py-3">
-        {!lines.length && <div className="grid h-full min-h-32 place-items-center text-sm text-muted">Tap menu untuk menambahkan</div>}
+      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto">
+      <div className="space-y-2 px-5 py-3">
+        {!lines.length && <div className="grid min-h-32 place-items-center text-sm text-muted">Tap menu untuk menambahkan</div>}
         <AnimatePresence initial={false}>
           {lines.map((l) => (
-            <motion.div key={l.product.id} layout initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-xl border border-line p-3">
+            <motion.div key={l.product.id} layout initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-xl border border-line px-3 py-2">
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{l.product.name}</div>
@@ -103,16 +105,27 @@ export default function Pos({ categories, products, pricing, tables }: { categor
                     <Plus size={12} />
                   </button>
                 </div>
+                <button
+                  onClick={() => setNoteOpen((s) => new Set(s).add(l.product.id))}
+                  className={`hover:text-espresso ${l.note ? "text-caramel" : "text-muted"}`}
+                  aria-label="Tambah catatan"
+                  title="Catatan item"
+                >
+                  <MessageSquarePlus size={14} />
+                </button>
                 <button onClick={() => setQty(l.product.id, 0)} className="text-muted hover:text-red-600" aria-label="Hapus">
                   <Trash2 size={14} />
                 </button>
               </div>
+              {(l.note || noteOpen.has(l.product.id)) && (
               <input
+                autoFocus={!l.note}
                 value={l.note}
                 onChange={(e) => setLines((ls) => ls.map((x) => (x.product.id === l.product.id ? { ...x, note: e.target.value } : x)))}
                 placeholder="Catatan item"
-                className="mt-2 w-full rounded-lg bg-cream px-2.5 py-1.5 text-xs outline-none"
+                className="mt-1.5 w-full rounded-lg bg-cream px-2.5 py-1 text-xs outline-none"
               />
+              )}
             </motion.div>
           ))}
         </AnimatePresence>
@@ -154,6 +167,9 @@ export default function Pos({ categories, products, pricing, tables }: { categor
             )}
           </div>
         )}
+      </div>
+      </div>
+      <div className="shrink-0 space-y-3 border-t border-line bg-white px-5 py-4 shadow-[0_-8px_20px_rgba(43,26,18,.05)]">
         <div className="space-y-0.5 text-sm">
           <div className="flex justify-between text-muted"><span>Subtotal</span><span>{rupiah(subtotal)}</span></div>
           {service > 0 && <div className="flex justify-between text-muted"><span>Service</span><span>{rupiah(service)}</span></div>}
@@ -175,7 +191,7 @@ export default function Pos({ categories, products, pricing, tables }: { categor
   );
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
       <div>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>

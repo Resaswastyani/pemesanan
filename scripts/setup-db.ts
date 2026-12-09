@@ -158,6 +158,14 @@ async function main() {
         ]
       );
     }
+    // Database lama: isi foto yang masih kosong & pindahkan makanan ke kategori barunya,
+    // tanpa menimpa perubahan yang dibuat admin.
+    for (const p of PRODUCTS) {
+      if (p.image_url)
+        await client.query("UPDATE products SET image_url=$2 WHERE slug=$1 AND (image_url IS NULL OR image_url='')", [p.slug, p.image_url]);
+      if (p.category !== "makanan")
+        await client.query("UPDATE products SET category_id=$2 WHERE slug=$1 AND category_id=$3", [p.slug, catId[p.category], catId["makanan"]]);
+    }
     console.log(`✓ ${PRODUCTS.length} menu`);
 
     for (let n = 1; n <= 12; n++) {

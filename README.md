@@ -9,7 +9,7 @@ Dibangun dengan **Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Motio
 **Pelanggan (`/`)**
 - Menu sidebar (drawer di HP/tablet), halaman produk full-screen ala editorial: judul huruf-per-huruf, ghost word, gauge kafein, kalori, info komposisi.
 - Transisi “liquid wipe”, produk jatuh dengan spring, partikel (biji kopi, daun, beri, es…) meledak dari tengah. Bisa swipe / tombol panah keyboard.
-- Cup **AzyCoffee** digambar sebagai SVG realistis (gelas plastik berlapis + es + sedotan, atau paper cup + sleeve) dengan logo tercetak. Makanan memakai foto asli di atas piring berlogo.
+- 48 menu dalam 8 kategori. Minuman memakai foto asli (latar dihapus, logo AzyCoffee dicetak di gelas, file di `public/products/`). Makanan memakai foto asli di atas piring berlogo. Menu tanpa foto tetap tampil sebagai cup SVG berlogo.
 - Scan QR meja → `/?meja=<token>` otomatis mengisi nomor meja. Tanpa QR: pilih meja manual atau take away.
 - Checkout: **Bayar di Kasir** (tunjukkan kode → kasir cetak struk) atau **Bayar Online** (QRIS/e-wallet → struk dikirim ke email).
 - Halaman status pesanan live (polling) + struk digital.
@@ -22,7 +22,7 @@ Dibangun dengan **Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Motio
 | Pesanan (live, terima bayar, ubah status, kirim email) | ✓ | ✓ | ✓ | ✓ |
 | Menu & kategori (editor cup dengan pratinjau langsung) | | ✓ | ✓ | ✓ |
 | Meja & QR (cetak / unduh PNG) | | ✓ | ✓ | ✓ |
-| Laporan | | ✓ | ✓ | ✓ |
+| Laporan (pratinjau A4, cetak, unduh Excel & PDF) | | ✓ | ✓ | ✓ |
 | Pengguna | | | ✓ (manager & kasir) | ✓ (semua) |
 | Pengaturan toko, pajak, service | | | ✓ | ✓ |
 
@@ -65,4 +65,4 @@ Isi environment variables di **Vercel → Project → Settings → Environment V
 - Harga & total selalu dihitung ulang di server dari database (harga dari browser diabaikan).
 - Pembayaran online saat ini **simulasi**. Untuk produksi, ganti `src/app/api/orders/[code]/pay-online/route.ts` dengan webhook payment gateway yang memverifikasi signature.
 - Struk dicetak dengan lebar 80mm (printer thermal) via dialog cetak browser.
-- Foto makanan memakai Unsplash; ganti dengan foto produk sendiri lewat menu **Menu → Ubah → URL foto**. Minuman juga bisa memakai foto asli dengan mengisi URL foto.
+- Foto minuman dan makanan berasal dari Unsplash (lisensi gratis); ganti dengan foto produk sendiri lewat menu **Menu → Ubah → URL foto**. Minuman juga bisa memakai foto asli dengan mengisi URL foto.

@@ -42,10 +42,18 @@ body { font-family: var(--font-sans); }
 /* cetak */
 @page receipt { margin: 0; }
 @page sheet { size: A4; margin: 10mm; }
+@page report { size: A4; margin: 10mm; }
+.report-print-root { display: none; }
 @media print {
   body { background: #fff !important; }
   .no-print { display: none !important; }
   .print-area { page: receipt; box-shadow: none !important; margin: 0 !important; width: 80mm !important; max-width: 80mm !important; border-radius: 0 !important; }
   .print-sheet { page: sheet; }
   .qr-card { break-inside: avoid; }
+  /* laporan: hanya salinan dokumen yang dicetak */
+  html.printing-report body > *:not(.report-print-root) { display: none !important; }
+  html.printing-report .report-print-root { display: block; page: report; }
+  html.printing-report .report-doc { max-width: none; padding: 0; }
+  .report-doc tr, .report-doc h3 { break-inside: avoid; }
+  .report-doc h3 { break-after: avoid; }
 }

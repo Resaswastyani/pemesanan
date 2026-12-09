@@ -1,7 +1,6 @@
 "use client";
 import { motion } from "motion/react";
-import { X, ScanLine, LogIn } from "lucide-react";
-import Link from "next/link";
+import { X, ScanLine } from "lucide-react";
 import Logo from "@/components/brand/Logo";
 import ProductVisual from "@/components/brand/ProductVisual";
 import { rupiahShort } from "@/lib/format";
@@ -84,11 +83,7 @@ export default function Sidebar({ categories, products, activeId, tableNumber, o
         })}
       </nav>
 
-      <div className="border-t border-line px-6 py-4">
-        <Link href="/login" className="label flex items-center gap-2 text-muted hover:text-espresso">
-          <LogIn size={13} /> Staff login
-        </Link>
-      </div>
+      <div className="label border-t border-line px-6 py-4 text-muted">Slow coffee for fast days</div>
     </div>
   );
 }

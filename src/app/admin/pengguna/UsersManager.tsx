@@ -5,6 +5,7 @@ import { Badge, Btn, Field, Modal, PageHeader, api, inputCls } from "@/component
 import { ROLE_LABEL } from "@/lib/rbac";
 import type { Role } from "@/lib/types";
 import type { UserRow } from "./page";
+import PasswordInput from "@/components/PasswordInput";
 
 const ROLE_DESC: Record<Role, string> = {
   superadmin: "Akses penuh, termasuk kelola owner & super admin",
@@ -113,7 +114,7 @@ export default function UsersManager({ initial, me, roles }: { initial: UserRow[
               </select>
             </Field>
             <Field label={form.id ? "Password baru (kosongkan jika tidak diganti)" : "Password (min. 8 karakter)"}>
-              <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
+              <PasswordInput autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
             </Field>
             {form.id && form.id !== me && (
               <label className="flex items-center gap-2 text-sm">
