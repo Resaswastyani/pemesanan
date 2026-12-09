@@ -1,0 +1,115 @@
+import Link from "next/link";
+import { requirePage } from "@/lib/auth";
+import { summary, dailyRevenue, topProducts, byCashier } from "@/lib/reports";
+import { rupiah } from "@/lib/format";
+import { RevenueBars, HBars, MethodSplit } from "@/components/admin/Charts";
+import { PageHeader } from "@/components/admin/ui";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Laporan" };
+
+const RANGES = [
+  { d: 1, t: "Hari ini" },
+  { d: 7, t: "7 hari" },
+  { d: 30, t: "30 hari" },
+  { d: 90, t: "90 hari" },
+];
+
+export default async function LaporanPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
+  await requirePage("reports");
+  const sp = await searchParams;
+  const days = RANGES.some((r) => r.d === Number(sp.d)) ? Number(sp.d) : 7;
+  const chartDays = Math.max(days, 7);
+  const [s, daily, top, cashiers] = await Promise.all([summary(days), dailyRevenue(chartDays), topProducts(days, 8), byCashier(days)]);
+  const avg = s.paid_orders ? Math.round(s.revenue / s.paid_orders) : 0;
+  return (
+    <div>
+      <PageHeader title="Laporan" subtitle="Penjualan lunas, zona WIB">
+        <div className="flex rounded-full bg-white p-1">
+          {RANGES.map((r) => (
+            <Link key={r.d} href={`?d=${r.d}`} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${r.d === days ? "bg-espresso text-cream" : "text-muted"}`}>
+              {r.t}
+            </Link>
+          ))}
+        </div>
+      </PageHeader>
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {[
+          ["Pendapatan", rupiah(s.revenue)],
+          ["Transaksi lunas", String(s.paid_orders)],
+          ["Rata-rata / transaksi", rupiah(avg)],
+          ["Item terjual", String(s.items)],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-2xl border border-line bg-white p-5">
+            <div className="label text-muted">{k}</div>
+            <div className="font-display mt-1 text-2xl font-black sm:text-3xl">{v}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-line bg-white p-5">
+        <h2 className="font-display mb-4 text-xl font-bold">Pendapatan harian · {chartDays} hari</h2>
+        <RevenueBars
+          data={daily.map((d) => ({
+            label: new Date(d.day + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }),
+            full: new Date(d.day + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }),
+            value: d.revenue,
+            orders: d.orders,
+          }))}
+        />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <div className="rounded-2xl border border-line bg-white p-5">
+          <h2 className="font-display mb-4 text-xl font-bold">Metode pembayaran</h2>
+          <MethodSplit cash={s.cash} online={s.online} />
+        </div>
+        <div className="rounded-2xl border border-line bg-white p-5">
+          <h2 className="font-display mb-4 text-xl font-bold">Menu terlaris</h2>
+          <HBars data={top.map((t) => ({ label: t.name, value: t.qty, sub: rupiah(t.revenue) }))} unit="terjual" />
+        </div>
+        <div className="rounded-2xl border border-line bg-white p-5">
+          <h2 className="font-display mb-4 text-xl font-bold">Per kasir</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="label text-left text-muted">
+                <th className="pb-2 font-normal">Kasir</th>
+                <th className="pb-2 text-right font-normal">Trx</th>
+                <th className="pb-2 text-right font-normal">Total</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {cashiers.map((c) => (
+                <tr key={c.name}>
+                  <td className="py-2">{c.name}</td>
+                  <td className="py-2 text-right font-mono text-xs">{c.orders}</td>
+                  <td className="py-2 text-right font-mono text-xs">{rupiah(c.revenue)}</td>
+                </tr>
+              ))}
+              {!cashiers.length && (
+                <tr>
+                  <td colSpan={3} className="py-8 text-center text-muted">Belum ada data</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <details className="mt-6 rounded-2xl border border-line bg-white p-5">
+        <summary className="cursor-pointer font-semibold">Tabel data harian</summary>
+        <table className="mt-4 w-full text-sm">
+          <thead>
+            <tr className="label text-left text-muted"><th className="pb-2 font-normal">Tanggal</th><th className="pb-2 text-right font-normal">Transaksi</th><th className="pb-2 text-right font-normal">Pendapatan</th></tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {[...daily].reverse().map((d) => (
+              <tr key={d.day}><td className="py-1.5">{d.day}</td><td className="py-1.5 text-right font-mono text-xs">{d.orders}</td><td className="py-1.5 text-right font-mono text-xs">{rupiah(d.revenue)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </div>
+  );
+}

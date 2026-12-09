@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AzyCoffee — Sistem Pemesanan Resto & Coffee Shop
 
-## Getting Started
+Pemesanan menu makanan & kopi dengan tampilan sinematik (tema warna per produk, gelombang cairan sebagai transisi, partikel bahan, kata raksasa di latar), scan QR di meja, struk cetak (kasir) & struk email (online), plus dashboard untuk **Kasir, Manager, Owner, Super Admin**.
 
-First, run the development server:
+Dibangun dengan **Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Motion · PostgreSQL (Neon)**.
+
+## Fitur
+
+**Pelanggan (`/`)**
+- Menu sidebar (drawer di HP/tablet), halaman produk full-screen ala editorial: judul huruf-per-huruf, ghost word, gauge kafein, kalori, info komposisi.
+- Transisi “liquid wipe”, produk jatuh dengan spring, partikel (biji kopi, daun, beri, es…) meledak dari tengah. Bisa swipe / tombol panah keyboard.
+- Cup **AzyCoffee** digambar sebagai SVG realistis (gelas plastik berlapis + es + sedotan, atau paper cup + sleeve) dengan logo tercetak. Makanan memakai foto asli di atas piring berlogo.
+- Scan QR meja → `/?meja=<token>` otomatis mengisi nomor meja. Tanpa QR: pilih meja manual atau take away.
+- Checkout: **Bayar di Kasir** (tunjukkan kode → kasir cetak struk) atau **Bayar Online** (QRIS/e-wallet → struk dikirim ke email).
+- Halaman status pesanan live (polling) + struk digital.
+
+**Staff (`/admin`)**
+| Halaman | Kasir | Manager | Owner | Super Admin |
+|---|:-:|:-:|:-:|:-:|
+| Dashboard | ✓ | ✓ | ✓ | ✓ |
+| Kasir (POS) + cetak struk | ✓ | ✓ | ✓ | ✓ |
+| Pesanan (live, terima bayar, ubah status, kirim email) | ✓ | ✓ | ✓ | ✓ |
+| Menu & kategori (editor cup dengan pratinjau langsung) | | ✓ | ✓ | ✓ |
+| Meja & QR (cetak / unduh PNG) | | ✓ | ✓ | ✓ |
+| Laporan | | ✓ | ✓ | ✓ |
+| Pengguna | | | ✓ (manager & kasir) | ✓ (semua) |
+| Pengaturan toko, pajak, service | | | ✓ | ✓ |
+
+## Menjalankan
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # isi DATABASE_URL & AUTH_SECRET
+npm run db:setup             # buat tabel + data awal (aman diulang)
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Akun staff awal ada di `scripts/seed-data.ts` (`SEED_USERS`). **Segera ganti password** lewat menu Pengguna setelah login pertama.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`npm run db:reset` menghapus semua tabel lalu membuat ulang (data hilang).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Konfigurasi `.env.local`
 
-## Learn More
+| Variabel | Keterangan |
+|---|---|
+| `DATABASE_URL` | Connection string PostgreSQL (Neon) |
+| `AUTH_SECRET` | String acak panjang untuk menandatangani sesi login |
+| `APP_URL` | URL publik aplikasi — dipakai di QR meja & link di email. Untuk tes dari HP di jaringan yang sama, isi dengan IP komputer, mis. `http://192.168.1.10:3000` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Untuk mengirim struk via email (Gmail + App Password, Resend, Mailtrap, dll.). Jika kosong, struk tetap tampil di halaman pesanan dan status email ditandai “belum dikonfigurasi”. |
+| `PAYMENT_MODE` | Kosong = **demo** (QRIS simulasi + tombol “saya sudah bayar”). Isi `live` setelah payment gateway (Midtrans/Xendit) disambungkan. |
 
-To learn more about Next.js, take a look at the following resources:
+## Catatan
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Harga & total selalu dihitung ulang di server dari database (harga dari browser diabaikan).
+- Pembayaran online saat ini **simulasi**. Untuk produksi, ganti `src/app/api/orders/[code]/pay-online/route.ts` dengan webhook payment gateway yang memverifikasi signature.
+- Struk dicetak dengan lebar 80mm (printer thermal) via dialog cetak browser.
+- Foto makanan memakai Unsplash; ganti dengan foto produk sendiri lewat menu **Menu → Ubah → URL foto**. Minuman juga bisa memakai foto asli dengan mengisi URL foto.
