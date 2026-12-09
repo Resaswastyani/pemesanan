@@ -1,5 +1,5 @@
 import { rupiah } from "@/lib/format";
-import { fmtDate, periodText, type ReportData } from "@/lib/report-types";
+import { DOC_TRX_LIMIT, periodText, revenueRows, type ReportData } from "@/lib/report-types";
 
 const th = "border-b-2 border-espresso px-2 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider";
 const td = "border-b border-line px-2 py-1.5";
@@ -7,6 +7,8 @@ const num = "text-right font-mono tabular-nums";
 
 /** Laporan versi dokumen A4: dipakai untuk pratinjau dan dicetak apa adanya. */
 export default function ReportDocument({ data }: { data: ReportData }) {
+  const revenue = revenueRows(data);
+  const trx = data.transactions.slice(0, DOC_TRX_LIMIT);
   const { store, period, summary: s } = data;
   const share = (v: number) => (s.revenue ? Math.round((v / s.revenue) * 100) : 0);
   return (
@@ -31,9 +33,9 @@ export default function ReportDocument({ data }: { data: ReportData }) {
       <section className="mt-5 grid grid-cols-4 gap-2">
         {[
           ["Pendapatan", rupiah(s.revenue)],
-          ["Transaksi lunas", String(s.paid_orders)],
+          ["Transaksi lunas", s.paid_orders.toLocaleString("id-ID")],
           ["Rata-rata / transaksi", rupiah(s.avg)],
-          ["Item terjual", String(s.items)],
+          ["Item terjual", s.items.toLocaleString("id-ID")],
         ].map(([k, v]) => (
           <div key={k} className="rounded-lg border border-line px-3 py-2.5">
             <div className="text-[9px] font-bold uppercase tracking-wider text-muted">{k}</div>
@@ -94,19 +96,24 @@ export default function ReportDocument({ data }: { data: ReportData }) {
       </section>
 
       <section className="mt-5 break-inside-avoid">
-        <h3 className="font-display mb-1.5 text-sm font-bold">Pendapatan harian</h3>
+        <h3 className="font-display mb-1.5 text-sm font-bold">Pendapatan {revenue.unit}</h3>
         <table className="w-full">
-          <thead><tr><th className={th}>Tanggal</th><th className={`${th} text-right`}>Transaksi</th><th className={`${th} text-right`}>Pendapatan</th></tr></thead>
+          <thead><tr><th className={th}>{revenue.unit === "bulanan" ? "Bulan" : "Tanggal"}</th><th className={`${th} text-right`}>Transaksi</th><th className={`${th} text-right`}>Pendapatan</th></tr></thead>
           <tbody>
-            {data.daily.map((d) => (
-              <tr key={d.day}><td className={td}>{fmtDate(d.day)}</td><td className={`${td} ${num}`}>{d.orders}</td><td className={`${td} ${num}`}>{rupiah(d.revenue)}</td></tr>
+            {revenue.rows.map((d) => (
+              <tr key={d.key}><td className={td}>{d.label}</td><td className={`${td} ${num}`}>{d.orders}</td><td className={`${td} ${num}`}>{rupiah(d.revenue)}</td></tr>
             ))}
           </tbody>
         </table>
       </section>
 
       <section className="mt-5">
-        <h3 className="font-display mb-1.5 text-sm font-bold">Daftar transaksi ({data.transactions.length})</h3>
+        <h3 className="font-display mb-1.5 text-sm font-bold">Daftar transaksi ({data.transactions.length.toLocaleString("id-ID")})</h3>
+        {trx.length < data.transactions.length && (
+          <p className="mb-1.5 text-[10px] text-muted">
+            Menampilkan {trx.length} transaksi terbaru. Daftar lengkap ada di file Excel.
+          </p>
+        )}
         <table className="w-full text-[10px]">
           <thead>
             <tr>
@@ -114,7 +121,7 @@ export default function ReportDocument({ data }: { data: ReportData }) {
             </tr>
           </thead>
           <tbody>
-            {data.transactions.map((t) => (
+            {trx.map((t) => (
               <tr key={t.code} className="break-inside-avoid">
                 <td className={td}>{t.created_at}</td>
                 <td className={`${td} font-mono`}>{t.code}</td>

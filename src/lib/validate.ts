@@ -1,4 +1,5 @@
 import { HttpError } from "./auth";
+import { isTempOption } from "./temp";
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").slice(0, 40) || "menu";
@@ -37,6 +38,7 @@ export function productParams(b: Record<string, any>) {
     price,
     category_id,
     kind,
+    temps: kind === "drink" && isTempOption(b.temps) ? b.temps : "both",
     subtitle: String(b.subtitle || "").slice(0, 60),
     description: String(b.description || "").slice(0, 400),
     image_url: b.image_url ? String(b.image_url).trim() : null,

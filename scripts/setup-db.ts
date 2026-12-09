@@ -97,6 +97,11 @@ CREATE TABLE IF NOT EXISTS order_items (
   note TEXT NOT NULL DEFAULT ''
 );
 
+-- pilihan suhu minuman (Ice / Hot)
+ALTER TABLE products ADD COLUMN IF NOT EXISTS temps TEXT NOT NULL DEFAULT 'both' CHECK (temps IN ('both','ice','hot'));
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS temp TEXT CHECK (temp IN ('ice','hot'));
+CREATE INDEX IF NOT EXISTS order_items_order_idx ON order_items(order_id);
+
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL
@@ -113,6 +118,9 @@ async function main() {
         "DROP TABLE IF EXISTS order_items, orders, dining_tables, products, categories, users, settings CASCADE"
       );
     }
+    const hadTemps = (
+      await client.query("SELECT 1 FROM information_schema.columns WHERE table_name='products' AND column_name='temps'")
+    ).rowCount;
     await client.query(SCHEMA);
     console.log("✓ Skema siap");
 
@@ -139,8 +147,8 @@ async function main() {
 
     for (const [i, p] of PRODUCTS.entries()) {
       await client.query(
-        `INSERT INTO products (category_id,name,subtitle,slug,description,price,kind,image_url,theme,visual,details,sort)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        `INSERT INTO products (category_id,name,subtitle,slug,description,price,kind,image_url,theme,visual,details,sort,temps)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
          ON CONFLICT (slug) DO NOTHING`,
         [
           catId[p.category],
@@ -155,6 +163,7 @@ async function main() {
           JSON.stringify(p.visual ?? {}),
           JSON.stringify(p.details),
           i,
+          p.temps ?? "both",
         ]
       );
     }
@@ -163,6 +172,9 @@ async function main() {
     for (const p of PRODUCTS) {
       if (p.image_url)
         await client.query("UPDATE products SET image_url=$2 WHERE slug=$1 AND (image_url IS NULL OR image_url='')", [p.slug, p.image_url]);
+      // kolom suhu baru saja ditambahkan: isi sesuai seed sekali saja
+      if (!hadTemps && p.temps && p.temps !== "both")
+        await client.query("UPDATE products SET temps=$2 WHERE slug=$1", [p.slug, p.temps]);
       if (p.category !== "makanan")
         await client.query("UPDATE products SET category_id=$2 WHERE slug=$1 AND category_id=$3", [p.slug, catId[p.category], catId["makanan"]]);
     }

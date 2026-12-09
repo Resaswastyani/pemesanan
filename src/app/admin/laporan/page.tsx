@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { requirePage } from "@/lib/auth";
-import { summary, dailyRevenue, topProducts, byCashier, transactions } from "@/lib/reports";
-import { getStore } from "@/lib/data";
+import { summary, dailyRevenue, topProducts, byCashier } from "@/lib/reports";
 import ReportActions from "@/components/admin/ReportActions";
-import type { ReportData } from "@/lib/report-types";
+import { REPORT_RANGES, rangeDays, rangeLabel } from "@/lib/report-types";
 import { rupiah } from "@/lib/format";
 import { RevenueBars, HBars, MethodSplit } from "@/components/admin/Charts";
 import { PageHeader } from "@/components/admin/ui";
@@ -11,88 +10,70 @@ import { PageHeader } from "@/components/admin/ui";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Laporan" };
 
-const RANGES = [
-  { d: 1, t: "Hari ini" },
-  { d: 7, t: "7 hari" },
-  { d: 30, t: "30 hari" },
-  { d: 90, t: "90 hari" },
-];
-
 export default async function LaporanPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
-  const session = await requirePage("reports");
+  await requirePage("reports");
   const sp = await searchParams;
-  const days = RANGES.some((r) => r.d === Number(sp.d)) ? Number(sp.d) : 7;
+  const days = rangeDays(sp.d);
   const chartDays = Math.max(days, 7);
-  const [s, daily, top, cashiers, trx, store, reportDaily] = await Promise.all([
-    summary(days),
-    dailyRevenue(chartDays),
-    topProducts(days, 50),
-    byCashier(days),
-    transactions(days),
-    getStore(),
-    days === chartDays ? null : dailyRevenue(days),
-  ]);
+  const [s, daily, top, cashiers] = await Promise.all([summary(days), dailyRevenue(chartDays), topProducts(days, 8), byCashier(days)]);
   const avg = s.paid_orders ? Math.round(s.revenue / s.paid_orders) : 0;
 
-  // periode dalam WIB
-  const end = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  const startD = new Date(end + "T00:00:00Z");
-  startD.setUTCDate(startD.getUTCDate() - (days - 1));
-  const report: ReportData = {
-    store: { name: store.name, address: store.address, phone: store.phone },
-    period: {
-      days,
-      label: RANGES.find((r) => r.d === days)!.t,
-      start: startD.toISOString().slice(0, 10),
-      end,
-      printedAt: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }),
-      printedBy: session.name,
-    },
-    summary: { revenue: s.revenue, paid_orders: s.paid_orders, avg, items: s.items, cash: s.cash, online: s.online, subtotal: s.subtotal, tax: s.tax, service: s.service, unpaid: s.unpaid },
-    daily: reportDaily ?? daily,
-    top,
-    cashiers,
-    transactions: trx,
-  };
+  // lebih dari 90 hari: grafik per bulan agar tetap terbaca
+  const monthly = days > 90;
+  const chart = monthly
+    ? Object.values(
+        daily.reduce<Record<string, { label: string; full: string; value: number; orders: number }>>((acc, d) => {
+          const ym = d.day.slice(0, 7);
+          const date = new Date(ym + "-01T00:00:00");
+          acc[ym] ??= {
+            label: date.toLocaleDateString("id-ID", { month: "short", year: "2-digit" }),
+            full: date.toLocaleDateString("id-ID", { month: "long", year: "numeric" }),
+            value: 0,
+            orders: 0,
+          };
+          acc[ym].value += d.revenue;
+          acc[ym].orders += d.orders;
+          return acc;
+        }, {})
+      )
+    : daily.map((d) => ({
+        label: new Date(d.day + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }),
+        full: new Date(d.day + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }),
+        value: d.revenue,
+        orders: d.orders,
+      }));
   return (
     <div>
       <PageHeader title="Laporan" subtitle="Penjualan lunas, zona WIB">
         <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-full bg-white p-1">
-          {RANGES.map((r) => (
+          {REPORT_RANGES.map((r) => (
             <Link key={r.d} href={`?d=${r.d}`} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${r.d === days ? "bg-espresso text-cream" : "text-muted"}`}>
               {r.t}
             </Link>
           ))}
         </div>
-        <ReportActions data={report} />
+        <ReportActions days={days} label={rangeLabel(days)} />
         </div>
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           ["Pendapatan", rupiah(s.revenue)],
-          ["Transaksi lunas", String(s.paid_orders)],
+          ["Transaksi lunas", s.paid_orders.toLocaleString("id-ID")],
           ["Rata-rata / transaksi", rupiah(avg)],
-          ["Item terjual", String(s.items)],
+          ["Item terjual", s.items.toLocaleString("id-ID")],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-2xl border border-line bg-white p-5">
+          <div key={k} className="@container rounded-2xl border border-line bg-white p-5">
             <div className="label text-muted">{k}</div>
-            <div className="font-display mt-1 text-2xl font-black sm:text-3xl">{v}</div>
+            <div className="font-display mt-1 whitespace-nowrap text-[clamp(1.1rem,10.5cqw,1.875rem)] font-black">{v}</div>
           </div>
         ))}
       </div>
 
       <div className="mt-6 rounded-2xl border border-line bg-white p-5">
-        <h2 className="font-display mb-4 text-xl font-bold">Pendapatan harian · {chartDays} hari</h2>
-        <RevenueBars
-          data={daily.map((d) => ({
-            label: new Date(d.day + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short" }),
-            full: new Date(d.day + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" }),
-            value: d.revenue,
-            orders: d.orders,
-          }))}
-        />
+        <h2 className="font-display mb-4 text-xl font-bold">{monthly ? `Pendapatan bulanan · ${rangeLabel(days)}` : `Pendapatan harian · ${chartDays} hari`}</h2>
+        <RevenueBars data={chart} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -102,7 +83,7 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <h2 className="font-display mb-4 text-xl font-bold">Menu terlaris</h2>
-          <HBars data={top.slice(0, 8).map((t) => ({ label: t.name, value: t.qty, sub: rupiah(t.revenue) }))} unit="terjual" />
+          <HBars data={top.map((t) => ({ label: t.name, value: t.qty, sub: rupiah(t.revenue) }))} unit="terjual" />
         </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <h2 className="font-display mb-4 text-xl font-bold">Per kasir</h2>

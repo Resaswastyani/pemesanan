@@ -1,6 +1,7 @@
 import { Wordmark, Monogram } from "@/components/brand/Logo";
 import { dateTime, rupiah, METHOD_LABEL, PAY_LABEL } from "@/lib/format";
 import type { Order, StoreSettings } from "@/lib/types";
+import { TEMP_LABEL } from "@/lib/temp";
 
 function Row({ k, v, bold }: { k: string; v: string; bold?: boolean }) {
   return (
@@ -40,7 +41,10 @@ export default function Receipt({ order: o, store, className = "" }: { order: Or
       <div className="space-y-1.5">
         {o.items.map((i) => (
           <div key={i.id}>
-            <div className="font-bold">{i.name}</div>
+            <div className="font-bold">
+              {i.name}
+              {i.temp && <span> · {TEMP_LABEL[i.temp].toUpperCase()}</span>}
+            </div>
             <div className="flex justify-between">
               <span>
                 {i.qty} x {rupiah(i.price)}

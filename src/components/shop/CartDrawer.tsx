@@ -5,6 +5,8 @@ import { Minus, Plus, X, Store, Smartphone, Loader2, ArrowLeft, Trash2 } from "l
 import ProductVisual from "@/components/brand/ProductVisual";
 import { rupiah } from "@/lib/format";
 import type { CartLine, PricingSettings, Product } from "@/lib/types";
+import { lineKey, tempOptions, type Temp } from "@/lib/temp";
+import { TempToggle } from "@/components/TempPicker";
 
 type Props = {
   open: boolean;
@@ -14,8 +16,9 @@ type Props = {
   pricing: PricingSettings;
   tableNumber: number | null;
   tableNumbers: number[];
-  setQty: (id: number, qty: number) => void;
-  setNote: (id: number, note: string) => void;
+  setQty: (key: string, qty: number) => void;
+  setNote: (key: string, note: string) => void;
+  setTemp: (key: string, temp: Temp) => void;
   onSubmit: (data: {
     customerName: string;
     customerEmail: string;
@@ -26,7 +29,7 @@ type Props = {
   }) => Promise<string | null>;
 };
 
-export default function CartDrawer({ open, onClose, cart, products, pricing, tableNumber, tableNumbers, setQty, setNote, onSubmit }: Props) {
+export default function CartDrawer({ open, onClose, cart, products, pricing, tableNumber, tableNumbers, setQty, setNote, setTemp, onSubmit }: Props) {
   const [step, setStep] = useState<"cart" | "checkout">("cart");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -38,8 +41,8 @@ export default function CartDrawer({ open, onClose, cart, products, pricing, tab
   const [error, setError] = useState<string | null>(null);
 
   const lines = cart
-    .map((l) => ({ ...l, product: products.find((p) => p.id === l.productId) }))
-    .filter((l): l is CartLine & { product: Product } => !!l.product);
+    .map((l) => ({ ...l, key: lineKey(l.productId, l.temp), product: products.find((p) => p.id === l.productId) }))
+    .filter((l): l is CartLine & { key: string; product: Product } => !!l.product);
   const subtotal = lines.reduce((s, l) => s + l.product.price * l.qty, 0);
   const service = Math.round((subtotal * pricing.service_rate) / 100);
   const tax = Math.round(((subtotal + service) * pricing.tax_rate) / 100);
@@ -106,7 +109,7 @@ export default function CartDrawer({ open, onClose, cart, products, pricing, tab
                   <AnimatePresence initial={false}>
                     {lines.map((l) => (
                       <motion.li
-                        key={l.productId}
+                        key={l.key}
                         layout
                         initial={{ opacity: 0, x: 30 }}
                         animate={{ opacity: 1, x: 0 }}
@@ -124,18 +127,21 @@ export default function CartDrawer({ open, onClose, cart, products, pricing, tab
                               <div>
                                 <div className="font-semibold leading-tight">{l.product.name}</div>
                                 <div className="font-display text-xs italic text-muted">{l.product.subtitle}</div>
+                                {l.product.kind === "drink" && (
+                                  <TempToggle size="sm" className="mt-1.5" options={tempOptions(l.product)} value={l.temp ?? null} onChange={(t) => setTemp(l.key, t)} />
+                                )}
                               </div>
-                              <button onClick={() => setQty(l.productId, 0)} className="text-muted hover:text-red-600" aria-label="Hapus">
+                              <button onClick={() => setQty(l.key, 0)} className="text-muted hover:text-red-600" aria-label="Hapus">
                                 <Trash2 size={15} />
                               </button>
                             </div>
                             <div className="mt-2 flex items-center justify-between">
                               <div className="flex items-center rounded-full border border-line">
-                                <button className="grid h-8 w-8 place-items-center" onClick={() => setQty(l.productId, l.qty - 1)} aria-label="Kurangi">
+                                <button className="grid h-8 w-8 place-items-center" onClick={() => setQty(l.key, l.qty - 1)} aria-label="Kurangi">
                                   <Minus size={14} />
                                 </button>
                                 <span className="w-6 text-center text-sm font-bold">{l.qty}</span>
-                                <button className="grid h-8 w-8 place-items-center" onClick={() => setQty(l.productId, l.qty + 1)} aria-label="Tambah">
+                                <button className="grid h-8 w-8 place-items-center" onClick={() => setQty(l.key, l.qty + 1)} aria-label="Tambah">
                                   <Plus size={14} />
                                 </button>
                               </div>
@@ -145,7 +151,7 @@ export default function CartDrawer({ open, onClose, cart, products, pricing, tab
                         </div>
                         <input
                           value={l.note || ""}
-                          onChange={(e) => setNote(l.productId, e.target.value)}
+                          onChange={(e) => setNote(l.key, e.target.value)}
                           placeholder="Catatan: less sugar, less ice…"
                           className="mt-2 w-full rounded-lg bg-cream px-3 py-2 text-xs outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-caramel/40"
                         />

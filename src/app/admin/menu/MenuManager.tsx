@@ -5,6 +5,8 @@ import ProductVisual from "@/components/brand/ProductVisual";
 import { Btn, Field, Modal, PageHeader, api, inputCls } from "@/components/admin/ui";
 import { rupiah } from "@/lib/format";
 import type { Category, Product, Layer } from "@/lib/types";
+import { TEMP_OPTION_LABEL, tempOptions, type TempOption } from "@/lib/temp";
+import { TempBadge } from "@/components/TempPicker";
 
 const PARTICLES = ["beans", "ice", "leaf", "berry", "drops", "cocoa", "crumbs", "steam"];
 const TOPPINGS = ["none", "foam", "cocoa", "crumb", "drizzle"];
@@ -19,6 +21,7 @@ function blank(categoryId: number): Product {
     description: "",
     price: 20000,
     kind: "drink",
+    temps: "both",
     image_url: null,
     theme: { bg: "#F1E4D3", fg: "#3A2216", accent: "#B5713E", liquid: "#8C5A3A", word: "", particle: "beans" },
     visual: { cup: "iced", layers: [{ c: "#F4EADB", h: 0.15 }, { c: "#A26B45", h: 0.45 }, { c: "#E9DCC8", h: 0.4 }], topping: "none" },
@@ -141,7 +144,10 @@ export default function MenuManager({ initialCategories, initialProducts }: { in
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{p.name}</div>
                     <div className="font-display truncate text-xs italic text-muted">{p.subtitle}</div>
-                    <div className="mt-1 font-mono text-sm font-bold">{rupiah(p.price)}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1 font-mono text-sm font-bold">
+                      {rupiah(p.price)}
+                      {tempOptions(p).map((t) => <TempBadge key={t} temp={t} className="ml-1 font-sans" />)}
+                    </div>
                     <div className="mt-2 flex items-center gap-2">
                       <button onClick={() => toggle(p)} className={`relative h-5 w-9 rounded-full transition ${p.available ? "bg-emerald-600" : "bg-line"}`} aria-label="Ketersediaan" title={p.available ? "Tersedia" : "Habis"}>
                         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${p.available ? "left-[18px]" : "left-0.5"}`} />
@@ -191,6 +197,15 @@ export default function MenuManager({ initialCategories, initialProducts }: { in
                     <option value="food">Makanan (foto di piring)</option>
                   </select>
                 </Field>
+                {edit.kind === "drink" && (
+                  <Field label="Pilihan suhu">
+                    <select value={edit.temps} onChange={(e) => set("temps", e.target.value as TempOption)} className={inputCls}>
+                      {(Object.keys(TEMP_OPTION_LABEL) as TempOption[]).map((k) => (
+                        <option key={k} value={k}>{TEMP_OPTION_LABEL[k]}</option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
                 <Field label="Kata latar (ghost word)"><input value={edit.theme.word} maxLength={12} onChange={(e) => setTheme("word", e.target.value)} className={inputCls} /></Field>
               </div>
               <Field label="Deskripsi"><textarea rows={2} value={edit.description} onChange={(e) => set("description", e.target.value)} className={inputCls} /></Field>

@@ -54,8 +54,8 @@ async function main() {
     paid_at: now,
     created_at: now,
     items: [
-      { id: 1, product_id: null, name: "Kopi Susu Azy", price: 22000, qty: 1, note: "less sugar" },
-      { id: 2, product_id: null, name: "Butterscotch Aren Latte", price: 26000, qty: 1, note: "" },
+      { id: 1, product_id: null, name: "Kopi Susu Azy", price: 22000, qty: 1, note: "less sugar", temp: "ice" },
+      { id: 2, product_id: null, name: "Butterscotch Aren Latte", price: 26000, qty: 1, note: "", temp: "hot" },
     ],
   };
 

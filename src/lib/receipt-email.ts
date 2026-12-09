@@ -1,5 +1,6 @@
 import { dateTime, rupiah, METHOD_LABEL } from "./format";
 import type { Order, StoreSettings } from "./types";
+import { TEMP_LABEL } from "./temp";
 
 /** HTML struk untuk email (tanpa dependensi server, bisa dipakai skrip). */
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -9,7 +10,7 @@ export function receiptEmailHtml(o: Order, store: StoreSettings) {
   const rows = o.items
     .map(
       (i) => `<tr>
-        <td style="padding:8px 0;border-bottom:1px dashed #e4d8c8">${esc(i.name)}<div style="color:#8a7462;font-size:12px">${i.qty} × ${rupiah(i.price)}${i.note ? " · " + esc(i.note) : ""}</div></td>
+        <td style="padding:8px 0;border-bottom:1px dashed #e4d8c8">${esc(i.name)}${i.temp ? " <span style=\"color:#8a7462;font-size:12px\">(" + TEMP_LABEL[i.temp] + ")</span>" : ""}<div style="color:#8a7462;font-size:12px">${i.qty} × ${rupiah(i.price)}${i.note ? " · " + esc(i.note) : ""}</div></td>
         <td style="padding:8px 0;border-bottom:1px dashed #e4d8c8;text-align:right;white-space:nowrap">${rupiah(i.price * i.qty)}</td>
       </tr>`
     )

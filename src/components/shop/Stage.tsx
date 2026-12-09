@@ -1,10 +1,13 @@
 "use client";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Menu, Plus, ShoppingBag } from "lucide-react";
 import ProductVisual from "@/components/brand/ProductVisual";
 import { luminance } from "@/components/brand/Cup";
 import { rupiah } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
+import { defaultTemp, tempOptions, type Temp } from "@/lib/temp";
+import { TempToggle } from "@/components/TempPicker";
 import Particles from "./Particles";
 import Gauge from "./Gauge";
 
@@ -53,7 +56,7 @@ type Props = {
   cartCount: number;
   bagPulse: number;
   onSelect: (p: Product) => void;
-  onAdd: (p: Product) => void;
+  onAdd: (p: Product, temp: Temp | null) => void;
   onOpenCart: () => void;
   onOpenMenu: () => void;
   wipe: { key: number; color: string } | null;
@@ -67,6 +70,10 @@ export default function Stage({ product, category, siblings, index, tableNumber,
   const isFood = product.kind === "food";
   const prev = siblings[(index - 1 + siblings.length) % siblings.length];
   const next = siblings[(index + 1) % siblings.length];
+  // pilihan suhu diingat per menu selama halaman terbuka
+  const [temps, setTemps] = useState<Record<number, Temp>>({});
+  const opts = tempOptions(product);
+  const temp = temps[product.id] ?? defaultTemp(product);
 
   return (
     <section
@@ -281,15 +288,18 @@ export default function Stage({ product, category, siblings, index, tableNumber,
           </div>
 
           {/* harga + tambah */}
-          <div className="flex items-center justify-between gap-3 @5xl:col-start-3 @5xl:justify-end">
+          <div className="flex items-center justify-between gap-2 sm:gap-3 @5xl:col-start-3 @5xl:justify-end">
             <div className="text-left @5xl:text-right">
               <div className="label opacity-70">{d.size}</div>
               <div className="font-display text-2xl font-black leading-none sm:text-3xl">{rupiah(product.price)}</div>
             </div>
+            {opts.length > 0 && (
+              <TempToggle tone="stage" compact options={opts} value={temp} onChange={(v) => setTemps((m) => ({ ...m, [product.id]: v }))} className="ml-auto @5xl:ml-0" />
+            )}
             <motion.button
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => onAdd(product)}
+              onClick={() => onAdd(product, temp)}
               className="flex items-center gap-3 rounded-full bg-white py-1.5 pl-5 pr-1.5 text-sm font-semibold text-espresso shadow-lg"
             >
               Tambah

@@ -35,10 +35,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((st) => {
           const body = (
-            <div className="group relative h-full rounded-2xl border border-line bg-white p-5 transition hover:shadow-[0_10px_30px_rgba(43,26,18,.06)]">
+            <div className="@container group relative h-full rounded-2xl border border-line bg-white p-5 transition hover:shadow-[0_10px_30px_rgba(43,26,18,.06)]">
               <st.icon size={18} className="text-muted" />
               <div className="label mt-4 text-muted">{st.k}</div>
-              <div className="font-display mt-1 text-2xl font-black sm:text-3xl">{st.v}</div>
+              <div className="font-display mt-1 whitespace-nowrap text-[clamp(1.1rem,10.5cqw,1.875rem)] font-black">{st.v}</div>
               {st.href && <ArrowUpRight size={16} className="absolute right-4 top-4 text-muted transition group-hover:text-espresso" />}
             </div>
           );

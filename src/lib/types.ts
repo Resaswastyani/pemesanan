@@ -1,3 +1,5 @@
+import type { Temp, TempOption } from "./temp";
+
 export type Role = "superadmin" | "owner" | "manager" | "kasir";
 
 export type Theme = { bg: string; fg: string; accent: string; liquid: string; word: string; particle: string };
@@ -16,6 +18,8 @@ export type Product = {
   description: string;
   price: number;
   kind: "drink" | "food";
+  /** pilihan suhu minuman */
+  temps: TempOption;
   image_url: string | null;
   theme: Theme;
   visual: Visual;
@@ -29,7 +33,7 @@ export type DiningTable = { id: number; number: number; label: string; qr_token:
 export type OrderStatus = "pending" | "preparing" | "ready" | "completed" | "cancelled";
 export type PaymentStatus = "unpaid" | "paid" | "refunded";
 
-export type OrderItem = { id: number; product_id: number | null; name: string; price: number; qty: number; note: string };
+export type OrderItem = { id: number; product_id: number | null; name: string; price: number; qty: number; note: string; temp: Temp | null };
 
 export type Order = {
   id: number;
@@ -66,4 +70,4 @@ export type StoreSettings = {
 };
 export type PricingSettings = { tax_rate: number; service_rate: number };
 
-export type CartLine = { productId: number; qty: number; note?: string };
+export type CartLine = { productId: number; qty: number; note?: string; temp?: Temp | null };

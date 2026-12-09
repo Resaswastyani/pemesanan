@@ -28,6 +28,7 @@ type Seed = {
   theme: { bg: string; fg: string; accent: string; liquid: string; word: string; particle: string };
   visual?: { cup: "iced" | "hot"; layers?: Layer[]; topping?: string; body?: string; sleeve?: string };
   details: { kcal: number; caffeine: number; sugar: string; size: string; notes: string; mood: string };
+  temps?: "both" | "ice" | "hot";
 };
 
 const AREN = "#5A3420";
@@ -647,6 +648,16 @@ const DRINK_PHOTOS = new Set([
   "matcha-frappe", "red-velvet-latte", "strawberry-milk", "lychee-tea", "lemon-tea", "peach-tea",
 ]);
 
-export const PRODUCTS: Seed[] = [...BASE, ...MORE].map((p) =>
-  p.kind === "drink" && !p.image_url && DRINK_PHOTOS.has(p.slug) ? { ...p, image_url: `/products/${p.slug}.webp` } : p
-);
+/** Minuman yang hanya disajikan dingin atau hanya panas; sisanya bisa Ice & Hot. */
+const ICE_ONLY = new Set([
+  "caramel-frappe", "cookies-cream-frappe", "matcha-frappe", "cold-brew",
+  "raspberry-hibiscus", "lychee-tea", "peach-tea", "strawberry-milk",
+]);
+const HOT_ONLY = new Set(["babyccino"]);
+
+export const PRODUCTS: Seed[] = [...BASE, ...MORE].map((p) => {
+  if (p.kind !== "drink") return p;
+  const temps = ICE_ONLY.has(p.slug) ? "ice" : HOT_ONLY.has(p.slug) ? "hot" : "both";
+  const image_url = p.image_url ?? (DRINK_PHOTOS.has(p.slug) ? `/products/${p.slug}.webp` : undefined);
+  return { ...p, temps, image_url };
+});

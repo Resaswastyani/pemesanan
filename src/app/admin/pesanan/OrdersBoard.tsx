@@ -5,6 +5,7 @@ import { Printer, Mail, Banknote, ChevronRight, X, Search, RefreshCw, BellRing, 
 import { Badge, Btn, Modal, PageHeader, api, inputCls } from "@/components/admin/ui";
 import { rupiah, timeOnly, STATUS_LABEL } from "@/lib/format";
 import type { Order } from "@/lib/types";
+import { TempBadge } from "@/components/TempPicker";
 
 const TABS = [
   { k: "active", t: "Aktif" },
@@ -157,7 +158,7 @@ export default function OrdersBoard({ initial, initialTab, smtpReady }: { initia
                   {o.items.map((i) => (
                     <li key={i.id}>
                       <div className="flex justify-between gap-2">
-                        <span><b>{i.qty}×</b> {i.name}</span>
+                        <span><b>{i.qty}×</b> {i.name} <TempBadge temp={i.temp} /></span>
                         <span className="font-mono text-xs text-muted">{rupiah(i.qty * i.price)}</span>
                       </div>
                       {i.note && <div className="pl-6 text-xs italic text-caramel">“{i.note}”</div>}

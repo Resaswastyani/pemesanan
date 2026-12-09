@@ -2,7 +2,8 @@ import "server-only";
 import { randomBytes } from "crypto";
 import { pool, q, one } from "./db";
 import { getPricing } from "./data";
-import type { CartLine, Order, OrderItem } from "./types";
+import { resolveTemp } from "./temp";
+import type { CartLine, Order, OrderItem, Product } from "./types";
 
 const ORDER_SELECT = `
   SELECT o.*, t.number AS table_number, u.name AS cashier_name
@@ -42,8 +43,8 @@ export async function createOrder(input: CreateOrderInput) {
     throw new Error("Format email tidak valid");
 
   const ids = [...new Set(lines.map((l) => Number(l.productId)))];
-  const products = await q<{ id: number; name: string; price: number; available: boolean }>(
-    "SELECT id, name, price, available FROM products WHERE id = ANY($1::int[])",
+  const products = await q<{ id: number; name: string; price: number; available: boolean } & Pick<Product, "kind" | "temps" | "visual">>(
+    "SELECT id, name, price, available, kind, temps, visual FROM products WHERE id = ANY($1::int[])",
     [ids]
   );
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -52,7 +53,8 @@ export async function createOrder(input: CreateOrderInput) {
     const p = byId.get(Number(l.productId));
     if (!p || !p.available) throw new Error("Ada menu yang sedang tidak tersedia");
     const qty = Math.min(50, Math.max(1, Math.floor(Number(l.qty))));
-    return { productId: p.id, name: p.name, price: p.price, qty, note: (l.note || "").slice(0, 140) };
+    const temp = resolveTemp(p, l.temp);
+    return { productId: p.id, name: p.name, price: p.price, qty, note: (l.note || "").slice(0, 140), temp };
   });
 
   const pricing = await getPricing();
@@ -100,8 +102,8 @@ export async function createOrder(input: CreateOrderInput) {
     const orderId = rows[0].id;
     for (const it of items) {
       await client.query(
-        "INSERT INTO order_items (order_id, product_id, name, price, qty, note) VALUES ($1,$2,$3,$4,$5,$6)",
-        [orderId, it.productId, it.name, it.price, it.qty, it.note]
+        "INSERT INTO order_items (order_id, product_id, name, price, qty, note, temp) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+        [orderId, it.productId, it.name, it.price, it.qty, it.note, it.temp]
       );
     }
     await client.query("COMMIT");

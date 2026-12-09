@@ -19,9 +19,9 @@ export async function POST(req: Request) {
     const p = productParams(b);
     const slug = `${slugify(p.name)}-${Date.now().toString(36).slice(-4)}`;
     const row = await one(
-      `INSERT INTO products (category_id,name,subtitle,slug,description,price,kind,image_url,theme,visual,details,available,sort)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,(SELECT COALESCE(MAX(sort),0)+1 FROM products)) RETURNING *`,
-      [p.category_id, p.name, p.subtitle, slug, p.description, p.price, p.kind, p.image_url, p.theme, p.visual, p.details, p.available]
+      `INSERT INTO products (category_id,name,subtitle,slug,description,price,kind,image_url,theme,visual,details,available,temps,sort)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,(SELECT COALESCE(MAX(sort),0)+1 FROM products)) RETURNING *`,
+      [p.category_id, p.name, p.subtitle, slug, p.description, p.price, p.kind, p.image_url, p.theme, p.visual, p.details, p.available, p.temps]
     );
     return Response.json({ product: row });
   } catch (e) {

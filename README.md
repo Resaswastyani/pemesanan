@@ -10,6 +10,7 @@ Dibangun dengan **Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Motio
 - Menu sidebar (drawer di HP/tablet), halaman produk full-screen ala editorial: judul huruf-per-huruf, ghost word, gauge kafein, kalori, info komposisi.
 - Transisi “liquid wipe”, produk jatuh dengan spring, partikel (biji kopi, daun, beri, es…) meledak dari tengah. Bisa swipe / tombol panah keyboard.
 - 48 menu dalam 8 kategori. Minuman memakai foto asli (latar dihapus, logo AzyCoffee dicetak di gelas, file di `public/products/`). Makanan memakai foto asli di atas piring berlogo. Menu tanpa foto tetap tampil sebagai cup SVG berlogo.
+- Minuman bisa dipilih **Ice** atau **Hot** (diatur per menu: Ice & Hot, Ice saja, atau Hot saja). Suhu ikut tercetak di struk, email, dan papan pesanan barista.
 - Scan QR meja → `/?meja=<token>` otomatis mengisi nomor meja. Tanpa QR: pilih meja manual atau take away.
 - Checkout: **Bayar di Kasir** (tunjukkan kode → kasir cetak struk) atau **Bayar Online** (QRIS/e-wallet → struk dikirim ke email).
 - Halaman status pesanan live (polling) + struk digital.
@@ -32,8 +33,11 @@ Dibangun dengan **Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Motio
 npm install
 cp .env.example .env.local   # isi DATABASE_URL & AUTH_SECRET
 npm run db:setup             # buat tabel + data awal (aman diulang)
+npm run db:dummy             # opsional: pesanan dummy sejak 1 Januari tahun lalu (kode DMY-)
 npm run dev                  # http://localhost:3000
 ```
+
+Data dummy untuk mencoba dashboard & laporan: semua pesanan dummy berkode `DMY-…` dan bisa dihapus kapan saja dengan `npm run db:dummy:clear` tanpa menyentuh pesanan asli.
 
 Akun staff **tidak disimpan di repo**. Saat `db:setup` pertama kali, 4 akun (super admin, owner, manager, kasir) dibuat dengan password acak dan disimpan di folder `private/` (di-gitignore):
 

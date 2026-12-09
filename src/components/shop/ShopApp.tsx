@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Check } from "lucide-react";
 import type { CartLine, Category, PricingSettings, Product } from "@/lib/types";
+import { lineKey, resolveTemp, TEMP_LABEL, type Temp } from "@/lib/temp";
 import Sidebar from "./Sidebar";
 import Stage from "./Stage";
 import CartDrawer from "./CartDrawer";
@@ -36,8 +37,15 @@ export default function ShopApp({ categories, products, pricing, storeName, tabl
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CART_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setCart((JSON.parse(raw) as CartLine[]).filter((l) => products.some((p) => p.id === l.productId)));
+      if (raw) {
+        // keranjang lama (sebelum ada pilihan suhu) diberi suhu bawaan menu
+        const saved = (JSON.parse(raw) as CartLine[]).flatMap((l) => {
+          const p = products.find((x) => x.id === l.productId);
+          return p ? [{ ...l, temp: resolveTemp(p, l.temp) }] : [];
+        });
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setCart(saved);
+      }
     } catch {}
     loaded.current = true;
   }, [products]);
@@ -76,19 +84,29 @@ export default function ShopApp({ categories, products, pricing, storeName, tabl
     return () => window.removeEventListener("keydown", onKey);
   }, [activeId, products, select, cartOpen, menuOpen]);
 
-  const add = (p: Product) => {
-    setCart((c) => {
-      const ex = c.find((l) => l.productId === p.id);
-      return ex ? c.map((l) => (l.productId === p.id ? { ...l, qty: l.qty + 1 } : l)) : [...c, { productId: p.id, qty: 1 }];
-    });
+  const keyOf = (l: CartLine) => lineKey(l.productId, l.temp);
+  const add = (p: Product, temp: Temp | null) => {
+    const k = lineKey(p.id, temp);
+    setCart((c) => (c.some((l) => keyOf(l) === k) ? c.map((l) => (keyOf(l) === k ? { ...l, qty: l.qty + 1 } : l)) : [...c, { productId: p.id, qty: 1, temp }]));
     setBagPulse((n) => n + 1);
-    setToast(`${p.name} ditambahkan`);
+    setToast(`${p.name}${temp ? ` (${TEMP_LABEL[temp]})` : ""} ditambahkan`);
     setTimeout(() => setToast(null), 1800);
   };
 
-  const setQty = (id: number, qty: number) =>
-    setCart((c) => (qty <= 0 ? c.filter((l) => l.productId !== id) : c.map((l) => (l.productId === id ? { ...l, qty: Math.min(50, qty) } : l))));
-  const setNote = (id: number, note: string) => setCart((c) => c.map((l) => (l.productId === id ? { ...l, note } : l)));
+  const setQty = (key: string, qty: number) =>
+    setCart((c) => (qty <= 0 ? c.filter((l) => keyOf(l) !== key) : c.map((l) => (keyOf(l) === key ? { ...l, qty: Math.min(50, qty) } : l))));
+  const setNote = (key: string, note: string) => setCart((c) => c.map((l) => (keyOf(l) === key ? { ...l, note } : l)));
+  // ganti suhu; kalau baris dengan suhu itu sudah ada, keduanya digabung
+  const setTemp = (key: string, temp: Temp) =>
+    setCart((c) => {
+      const line = c.find((l) => keyOf(l) === key);
+      if (!line || line.temp === temp) return c;
+      const target = lineKey(line.productId, temp);
+      const rest = c.filter((l) => keyOf(l) !== key);
+      return rest.some((l) => keyOf(l) === target)
+        ? rest.map((l) => (keyOf(l) === target ? { ...l, qty: Math.min(50, l.qty + line.qty), note: l.note || line.note } : l))
+        : c.map((l) => (keyOf(l) === key ? { ...l, temp } : l));
+    });
 
   const count = cart.reduce((s, l) => s + l.qty, 0);
 
@@ -201,6 +219,7 @@ export default function ShopApp({ categories, products, pricing, storeName, tabl
         tableNumbers={tableNumbers}
         setQty={setQty}
         setNote={setNote}
+        setTemp={setTemp}
         onSubmit={submit}
       />
     </div>

@@ -10,7 +10,9 @@
     "db:setup": "tsx scripts/setup-db.ts",
     "db:reset": "tsx scripts/setup-db.ts --reset",
     "mail:test": "tsx scripts/test-mail.ts",
-    "staff:passwords": "tsx scripts/reset-staff-passwords.ts"
+    "staff:passwords": "tsx scripts/reset-staff-passwords.ts",
+    "db:dummy": "tsx scripts/seed-dummy.ts",
+    "db:dummy:clear": "tsx scripts/seed-dummy.ts --clear"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

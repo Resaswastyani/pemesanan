@@ -1,19 +1,22 @@
 "use client";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { lineKey, defaultTemp, tempOptions, type Temp } from "@/lib/temp";
+import { TempToggle } from "@/components/TempPicker";
 import { Minus, Plus, Search, Trash2, Banknote, QrCode, Loader2, CheckCircle2, Printer, ShoppingCart, MessageSquarePlus } from "lucide-react";
 import ProductVisual from "@/components/brand/ProductVisual";
 import { Btn, Modal, api, inputCls } from "@/components/admin/ui";
 import { rupiah } from "@/lib/format";
 import type { Category, DiningTable, PricingSettings, Product } from "@/lib/types";
 
-type Line = { product: Product; qty: number; note: string };
+type Line = { product: Product; qty: number; note: string; temp: Temp | null };
+const keyOf = (l: Line) => lineKey(l.product.id, l.temp);
 
 export default function Pos({ categories, products, pricing, tables }: { categories: Category[]; products: Product[]; pricing: PricingSettings; tables: DiningTable[] }) {
   const [cat, setCat] = useState<number | "all">("all");
   const [term, setTerm] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
-  const [noteOpen, setNoteOpen] = useState<Set<string | number>>(new Set());
+  const [noteOpen, setNoteOpen] = useState<Set<string>>(new Set());
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [tableId, setTableId] = useState<string>("");
@@ -37,9 +40,24 @@ export default function Pos({ categories, products, pricing, tables }: { categor
   const change = method === "cash" && cashNum ? cashNum - total : null;
   const count = lines.reduce((s, l) => s + l.qty, 0);
 
-  const add = (p: Product) =>
-    setLines((ls) => (ls.some((l) => l.product.id === p.id) ? ls.map((l) => (l.product.id === p.id ? { ...l, qty: l.qty + 1 } : l)) : [...ls, { product: p, qty: 1, note: "" }]));
-  const setQty = (id: number, q: number) => setLines((ls) => (q <= 0 ? ls.filter((l) => l.product.id !== id) : ls.map((l) => (l.product.id === id ? { ...l, qty: q } : l))));
+  const add = (p: Product) => {
+    const temp = defaultTemp(p);
+    const k = lineKey(p.id, temp);
+    setLines((ls) => (ls.some((l) => keyOf(l) === k) ? ls.map((l) => (keyOf(l) === k ? { ...l, qty: l.qty + 1 } : l)) : [...ls, { product: p, qty: 1, note: "", temp }]));
+  };
+  const setQty = (key: string, q: number) => setLines((ls) => (q <= 0 ? ls.filter((l) => keyOf(l) !== key) : ls.map((l) => (keyOf(l) === key ? { ...l, qty: q } : l))));
+  const setNote = (key: string, note: string) => setLines((ls) => ls.map((l) => (keyOf(l) === key ? { ...l, note } : l)));
+  // ganti suhu; kalau baris dengan suhu itu sudah ada, keduanya digabung
+  const setTemp = (key: string, temp: Temp) =>
+    setLines((ls) => {
+      const line = ls.find((l) => keyOf(l) === key);
+      if (!line || line.temp === temp) return ls;
+      const target = lineKey(line.product.id, temp);
+      const rest = ls.filter((l) => keyOf(l) !== key);
+      return rest.some((l) => keyOf(l) === target)
+        ? rest.map((l) => (keyOf(l) === target ? { ...l, qty: l.qty + line.qty, note: l.note || line.note } : l))
+        : ls.map((l) => (keyOf(l) === key ? { ...l, temp } : l));
+    });
 
   async function checkout(paidNow: boolean) {
     setError(null);
@@ -49,7 +67,7 @@ export default function Pos({ categories, products, pricing, tables }: { categor
     try {
       const { code } = await api<{ code: string }>("/api/orders", "POST", {
         source: "pos",
-        items: lines.map((l) => ({ productId: l.product.id, qty: l.qty, note: l.note })),
+        items: lines.map((l) => ({ productId: l.product.id, qty: l.qty, note: l.note, temp: l.temp })),
         customerName: name.trim() || "Pelanggan",
         customerEmail: email.trim() || null,
         tableId: tableId ? Number(tableId) : null,
@@ -90,38 +108,41 @@ export default function Pos({ categories, products, pricing, tables }: { categor
         {!lines.length && <div className="grid min-h-32 place-items-center text-sm text-muted">Tap menu untuk menambahkan</div>}
         <AnimatePresence initial={false}>
           {lines.map((l) => (
-            <motion.div key={l.product.id} layout initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-xl border border-line px-3 py-2">
+            <motion.div key={keyOf(l)} layout initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="rounded-xl border border-line px-3 py-2">
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{l.product.name}</div>
-                  <div className="font-mono text-xs text-muted">{rupiah(l.product.price)}</div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs text-muted">{rupiah(l.product.price)}</span>
+                    {l.product.kind === "drink" && <TempToggle size="sm" options={tempOptions(l.product)} value={l.temp} onChange={(t) => setTemp(keyOf(l), t)} />}
+                  </div>
                 </div>
                 <div className="flex items-center rounded-full border border-line">
-                  <button className="grid h-7 w-7 place-items-center" onClick={() => setQty(l.product.id, l.qty - 1)} aria-label="Kurangi">
+                  <button className="grid h-7 w-7 place-items-center" onClick={() => setQty(keyOf(l), l.qty - 1)} aria-label="Kurangi">
                     <Minus size={12} />
                   </button>
                   <span className="w-6 text-center text-sm font-bold">{l.qty}</span>
-                  <button className="grid h-7 w-7 place-items-center" onClick={() => setQty(l.product.id, l.qty + 1)} aria-label="Tambah">
+                  <button className="grid h-7 w-7 place-items-center" onClick={() => setQty(keyOf(l), l.qty + 1)} aria-label="Tambah">
                     <Plus size={12} />
                   </button>
                 </div>
                 <button
-                  onClick={() => setNoteOpen((s) => new Set(s).add(l.product.id))}
+                  onClick={() => setNoteOpen((s) => new Set(s).add(keyOf(l)))}
                   className={`hover:text-espresso ${l.note ? "text-caramel" : "text-muted"}`}
                   aria-label="Tambah catatan"
                   title="Catatan item"
                 >
                   <MessageSquarePlus size={14} />
                 </button>
-                <button onClick={() => setQty(l.product.id, 0)} className="text-muted hover:text-red-600" aria-label="Hapus">
+                <button onClick={() => setQty(keyOf(l), 0)} className="text-muted hover:text-red-600" aria-label="Hapus">
                   <Trash2 size={14} />
                 </button>
               </div>
-              {(l.note || noteOpen.has(l.product.id)) && (
+              {(l.note || noteOpen.has(keyOf(l))) && (
               <input
                 autoFocus={!l.note}
                 value={l.note}
-                onChange={(e) => setLines((ls) => ls.map((x) => (x.product.id === l.product.id ? { ...x, note: e.target.value } : x)))}
+                onChange={(e) => setNote(keyOf(l), e.target.value)}
                 placeholder="Catatan item"
                 className="mt-1.5 w-full rounded-lg bg-cream px-2.5 py-1 text-xs outline-none"
               />
@@ -212,7 +233,7 @@ export default function Pos({ categories, products, pricing, tables }: { categor
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
           {list.map((p) => {
-            const inCart = lines.find((l) => l.product.id === p.id)?.qty;
+            const inCart = lines.filter((l) => l.product.id === p.id).reduce((s, l) => s + l.qty, 0);
             return (
               <motion.button key={p.id} whileTap={{ scale: 0.96 }} onClick={() => add(p)} className="group relative overflow-hidden rounded-2xl border border-line bg-white text-left transition hover:shadow-[0_10px_30px_rgba(43,26,18,.08)]">
                 <div className="grid h-32 place-items-center" style={{ background: p.theme.bg }}>
@@ -224,7 +245,7 @@ export default function Pos({ categories, products, pricing, tables }: { categor
                   <div className="truncate text-sm font-semibold">{p.name}</div>
                   <div className="font-mono text-xs text-muted">{rupiah(p.price)}</div>
                 </div>
-                {inCart && <span className="absolute right-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-espresso px-1.5 text-xs font-bold text-cream">{inCart}</span>}
+                {inCart > 0 && <span className="absolute right-2 top-2 grid h-7 min-w-7 place-items-center rounded-full bg-espresso px-1.5 text-xs font-bold text-cream">{inCart}</span>}
               </motion.button>
             );
           })}

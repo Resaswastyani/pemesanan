@@ -1,6 +1,6 @@
 /** Ekspor laporan ke Excel (.xlsx) dan PDF, dijalankan di browser. Library dimuat saat dibutuhkan. */
 import { rupiah } from "./format";
-import { fileBase, fmtDate, periodText, type ReportData } from "./report-types";
+import { fileBase, PDF_TRX_LIMIT, periodText, revenueRows, type ReportData } from "./report-types";
 
 function save(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -74,6 +74,17 @@ export async function downloadExcel(d: ReportData) {
   ]);
   d.daily.forEach((r) => h.addRow({ ...r, day: asUtc(r.day) }));
   totalRow(h, { day: "Total", orders: d.daily.reduce((a, r) => a + r.orders, 0), revenue: d.daily.reduce((a, r) => a + r.revenue, 0) });
+
+  const rev = revenueRows(d);
+  if (rev.unit === "bulanan") {
+    const b = sheet("Bulanan", [
+      { header: "Bulan", key: "label", width: 18 },
+      { header: "Transaksi", key: "orders", width: 12 },
+      { header: "Pendapatan", key: "revenue", width: 18, numFmt: MONEY },
+    ]);
+    rev.rows.forEach((r) => b.addRow(r));
+    totalRow(b, { label: "Total", orders: rev.rows.reduce((a, r) => a + r.orders, 0), revenue: rev.rows.reduce((a, r) => a + r.revenue, 0) });
+  }
 
   // Menu
   const m = sheet("Menu terlaris", [
@@ -164,9 +175,9 @@ export async function downloadPdf(d: ReportData) {
   // KPI
   const kpis: [string, string][] = [
     ["PENDAPATAN", rupiah(d.summary.revenue)],
-    ["TRANSAKSI LUNAS", String(d.summary.paid_orders)],
+    ["TRANSAKSI LUNAS", d.summary.paid_orders.toLocaleString("id-ID")],
     ["RATA-RATA / TRANSAKSI", rupiah(d.summary.avg)],
-    ["ITEM TERJUAL", String(d.summary.items)],
+    ["ITEM TERJUAL", d.summary.items.toLocaleString("id-ID")],
   ];
   const bw = (W - M * 2 - 9) / 4;
   kpis.forEach(([k, v], i) => {
@@ -197,6 +208,7 @@ export async function downloadPdf(d: ReportData) {
     },
   });
   const half = (W - M * 2 - 6) / 2;
+  const revenue = revenueRows(d);
   const share = (v: number) => `${d.summary.revenue ? Math.round((v / d.summary.revenue) * 100) : 0}%`;
 
   let y = 62;
@@ -246,20 +258,29 @@ export async function downloadPdf(d: ReportData) {
   autoTable(doc, {
     ...base,
     startY: y,
-    head: [["Tanggal", "Transaksi", "Pendapatan"]],
-    body: d.daily.map((r) => [fmtDate(r.day), String(r.orders), rupiah(r.revenue)]),
+    head: [[revenue.unit === "bulanan" ? "Pendapatan bulanan" : "Pendapatan harian", "Transaksi", "Pendapatan"]],
+    body: revenue.rows.map((r) => [r.label, String(r.orders), rupiah(r.revenue)]),
     foot: [["Total", String(d.daily.reduce((a, r) => a + r.orders, 0)), rupiah(d.daily.reduce((a, r) => a + r.revenue, 0))]],
     ...right(1, 2),
     margin: { left: M, right: M },
   });
 
+  const trx = d.transactions.slice(0, PDF_TRX_LIMIT);
+  let trxY = last() + 7;
+  if (trx.length < d.transactions.length) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(...muted);
+    doc.text(`Menampilkan ${trx.length} dari ${d.transactions.length.toLocaleString("id-ID")} transaksi terbaru. Daftar lengkap ada di file Excel.`, M, trxY);
+    trxY += 3;
+  }
   autoTable(doc, {
     ...base,
-    startY: last() + 7,
+    startY: trxY,
     styles: { ...base.styles, fontSize: 7.5 },
     head: [["Waktu", "Kode", "Meja", "Pelanggan", "Metode", "Kasir", "Item", "Total"]],
-    body: d.transactions.length
-      ? d.transactions.map((t) => [t.created_at, t.code, t.table_number ? `Meja ${t.table_number}` : "Take away", t.customer_name || "-", t.payment_method === "cash" ? "Tunai" : "Online", t.cashier || "Mandiri", String(t.items), rupiah(t.total)])
+    body: trx.length
+      ? trx.map((t) => [t.created_at, t.code, t.table_number ? `Meja ${t.table_number}` : "Take away", t.customer_name || "-", t.payment_method === "cash" ? "Tunai" : "Online", t.cashier || "Mandiri", String(t.items), rupiah(t.total)])
       : [["Belum ada transaksi lunas pada periode ini", "", "", "", "", "", "", ""]],
     ...right(6, 7),
     margin: { left: M, right: M },

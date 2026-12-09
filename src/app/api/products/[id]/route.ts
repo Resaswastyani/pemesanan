@@ -16,8 +16,8 @@ export async function PATCH(req: Request, { params }: Ctx) {
     const p = productParams(b);
     const row = await one(
       `UPDATE products SET category_id=$2,name=$3,subtitle=$4,description=$5,price=$6,kind=$7,image_url=$8,
-         theme=$9,visual=$10,details=$11,available=$12 WHERE id=$1 RETURNING *`,
-      [id, p.category_id, p.name, p.subtitle, p.description, p.price, p.kind, p.image_url, p.theme, p.visual, p.details, p.available]
+         theme=$9,visual=$10,details=$11,available=$12,temps=$13 WHERE id=$1 RETURNING *`,
+      [id, p.category_id, p.name, p.subtitle, p.description, p.price, p.kind, p.image_url, p.theme, p.visual, p.details, p.available, p.temps]
     );
     return Response.json({ product: row });
   } catch (e) {

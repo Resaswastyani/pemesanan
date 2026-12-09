@@ -5,10 +5,24 @@ import { rupiah } from "@/lib/format";
 export const SERIES = { cash: "#B5651D", online: "#1F8A70" } as const;
 
 /** Bar chart vertikal satu seri (pendapatan per hari) dengan tooltip hover. */
+// batas atas sumbu yang "bulat" (1, 1,5, 2, 2,5, 5 × 10^n) dan label ringkas (rb, jt, M)
+const niceCeil = (v: number) => {
+  const p = 10 ** Math.floor(Math.log10(v));
+  const f = v / p;
+  return (f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+};
+const compact = (n: number) => {
+  const fmt = (x: number) => x.toLocaleString("id-ID", { maximumFractionDigits: 1 });
+  if (n >= 1e9) return `${fmt(n / 1e9)} M`;
+  if (n >= 1e6) return `${fmt(n / 1e6)} jt`;
+  if (n >= 1e3) return `${fmt(n / 1e3)} rb`;
+  return String(n);
+};
+
 export function RevenueBars({ data }: { data: { label: string; full: string; value: number; orders: number }[] }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
-  const nice = Math.ceil(max / 50000) * 50000 || 50000;
+  const nice = niceCeil(Math.max(max, 50000));
   const ticks = [0, 0.5, 1].map((t) => t * nice);
   return (
     <div className="relative">
@@ -16,7 +30,7 @@ export function RevenueBars({ data }: { data: { label: string; full: string; val
         {/* grid */}
         {ticks.map((t) => (
           <div key={t} className="pointer-events-none absolute left-12 right-0 border-t border-line" style={{ bottom: `${(t / nice) * 100}%` }}>
-            <span className="absolute -left-12 -translate-y-1/2 font-mono text-[10px] text-muted">{t >= 1000 ? `${Math.round(t / 1000)}K` : t}</span>
+            <span className="absolute -left-12 -translate-y-1/2 font-mono text-[10px] text-muted">{compact(t)}</span>
           </div>
         ))}
         {data.map((d, i) => (

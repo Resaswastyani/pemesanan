@@ -73,18 +73,19 @@ export type Transaction = {
   total: number;
 };
 
-/** Daftar transaksi lunas pada periode (maks. 3000 baris, terbaru dulu). */
+/** Daftar transaksi lunas pada periode (terbaru dulu, batas aman 50.000 baris). */
 export async function transactions(days: number) {
   return q<Transaction>(
     `SELECT o.code, to_char(o.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS created_at,
             t.number AS table_number, o.customer_name, o.payment_method, u.name AS cashier,
-            (SELECT COALESCE(SUM(i.qty),0) FROM order_items i WHERE i.order_id=o.id)::int AS items,
+            COALESCE(it.items, 0)::int AS items,
             o.subtotal::int AS subtotal, o.tax::int AS tax, o.service::int AS service, o.total::int AS total
      FROM orders o
      LEFT JOIN dining_tables t ON t.id=o.table_id
      LEFT JOIN users u ON u.id=o.cashier_id
+     LEFT JOIN (SELECT order_id, SUM(qty) AS items FROM order_items GROUP BY order_id) it ON it.order_id=o.id
      WHERE ${PAID} AND ${LOCAL_DATE} > (NOW() AT TIME ZONE 'Asia/Jakarta')::date - $1::int
-     ORDER BY o.created_at DESC LIMIT 3000`,
+     ORDER BY o.created_at DESC LIMIT 50000`,
     [days]
   );
 }
